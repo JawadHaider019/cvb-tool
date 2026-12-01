@@ -1,5 +1,6 @@
 import React from 'react';
-import { isAdminAuthenticated } from '@/lib/auth.js';
+import { headers } from 'next/headers';
+import { fetchAdminSession } from '@/lib/api.js';
 import { AdminPanel } from '@/components/AdminPanel.jsx';
 
 export const dynamic = 'force-dynamic';
@@ -10,7 +11,8 @@ export const metadata = {
 };
 
 export default async function AdminPage() {
-  const authenticated = await isAdminAuthenticated();
+  const hdrs = await headers();
+  const cookieHeader = hdrs.get('cookie') || '';
+  const authenticated = await fetchAdminSession(cookieHeader);
   return <AdminPanel initialAuthenticated={authenticated} />;
 }
-

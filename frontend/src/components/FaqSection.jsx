@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { ScrollReveal } from './ScrollReveal.jsx';
+import { scrollToAnchor, CONTACT_ANCHORS } from '@/lib/scroll.js';
 
 export const FaqSection = ({
   section,
@@ -86,13 +87,7 @@ export const FaqSection = ({
     return counts;
   }, [categorizedFaqs]);
 
-  const scrollToContact = () => {
-    const el = document.getElementById('kontakt');
-    if (el) {
-      const y = el.getBoundingClientRect().top + window.pageYOffset - 84;
-      window.scrollTo({ top: y, behavior: 'smooth' });
-    }
-  };
+  const scrollToContact = () => scrollToAnchor(...CONTACT_ANCHORS);
 
   if (visibleFaqs.length === 0) return null;
 
@@ -112,21 +107,28 @@ export const FaqSection = ({
               <div className="tech-tag mb-4">
                 <HelpCircle size={13} className="text-[#889028] shrink-0" strokeWidth={2.4} />
                 <span className="font-spartan font-bold text-xs uppercase tracking-wider text-[#384808]">
-                  HÄUFIG GESTELLTE FRAGEN
+                  {section?.badge || 'HÄUFIG GESTELLTE FRAGEN'}
                 </span>
               </div>
 
               <h2 className="font-spartan text-[28px] sm:text-5xl lg:text-6xl font-black uppercase text-[#384808] leading-[1.05] sm:leading-[1.02] tracking-tight">
-                FAQ · HÄUFIGE{' '}
-                <span className="text-[#889028]">
-                  FRAGEN<span className="text-[#A09048]">.</span>
-                </span>
+                {section?.title ? (
+                  section.title
+                ) : (
+                  <>
+                    FAQ · HÄUFIGE{' '}
+                    <span className="text-[#889028]">
+                      FRAGEN<span className="text-[#A09048]">.</span>
+                    </span>
+                  </>
+                )}
               </h2>
             </div>
 
             <div className="lg:col-span-5 xl:col-span-4 flex flex-col justify-end">
               <p className="text-sm sm:text-base text-[#585828] font-normal leading-relaxed">
-                Antworten auf die wichtigsten Fragen rund um Wechsel, Zulassung, Wohnwagen und Flottenlösungen beim CVB.
+                {section?.subtitle ||
+                  'Antworten auf die wichtigsten Fragen rund um Wechsel, Zulassung, Wohnwagen und Flottenlösungen beim CVB.'}
               </p>
             </div>
           </div>

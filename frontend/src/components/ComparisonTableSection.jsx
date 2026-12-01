@@ -1,37 +1,81 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { Check, Info, ArrowRight, ChevronLeft, ChevronRight, Sliders } from 'lucide-react';
 import { SectionHeader } from './SectionHeader.jsx';
 import { ScrollReveal } from './ScrollReveal.jsx';
+import { formatEuroDE, formatEuroIntDE } from '@/lib/calculator.js';
+import { defaultInsuranceConfig } from '@/lib/default-config.js';
+import { scrollToAnchor, CONTACT_ANCHORS } from '@/lib/scroll.js';
 
-export const ComparisonTableSection = ({ onSelectPlan }) => {
+export const ComparisonTableSection = ({ onSelectPlan, section, config }) => {
   const [activePlanIdx, setActivePlanIdx] = useState(0);
+
+  // Every figure in this table is derived from the stored tariff configuration
+  // (Wohnmobil basis, as stated in the member notice above the table), so a
+  // price change in the admin panel is reflected here immediately.
+  const cfg = config || defaultInsuranceConfig;
+
+  const prices = useMemo(() => {
+    const plusSteps = cfg.cvbPlus?.wohnmobil?.steps || [];
+    const plusYear = plusSteps.length
+      ? Math.min(...plusSteps.map((s) => s.price))
+      : null;
+    const plusIsFrom = plusSteps.length > 1;
+
+    const premYear = Number.isFinite(cfg.cvbPremium?.wohnmobil?.price)
+      ? cfg.cvbPremium.wohnmobil.price
+      : null;
+
+    const fx = cfg.cvbFlex?.wohnmobil;
+    const flexYear =
+      fx && Number.isFinite(fx.baseFixed)
+        ? Math.round(
+            ((fx.baseFixed +
+              ((fx.minV * fx.perThousandRate) / 1000) * fx.factor1) *
+              fx.factor2) *
+              100
+          ) / 100
+        : null;
+
+    const label = (value, isFrom) =>
+      value === null ? 'auf Anfrage' : `${isFrom ? 'ab ' : ''}${formatEuroDE(value)}`;
+    const monthly = (value, isFrom) =>
+      value === null
+        ? 'auf Anfrage'
+        : `${isFrom ? 'ab ' : ''}${formatEuroDE(Math.round((value / 12) * 100) / 100)}`;
+
+    return {
+      plus: { year: label(plusYear, plusIsFrom), month: monthly(plusYear, plusIsFrom) },
+      premium: { year: label(premYear, false), month: monthly(premYear, false) },
+      flex: { year: label(flexYear, true), month: monthly(flexYear, true) },
+    };
+  }, [cfg]);
 
   const plans = [
     {
       id: 'plus',
-      name: 'CVB-Plus',
+      name: cfg.cvbPlus?.name || 'CVB-Plus',
       subtitle: 'inkl. Veruntreuung',
-      price: '250 €',
+      price: prices.plus.month,
       priceSub: 'pro Monat',
       popular: false,
       btnClass: 'bg-[#F4F2E6] hover:bg-[#384808] text-[#384808] hover:text-white',
     },
     {
       id: 'premium',
-      name: 'CVB-Premium',
+      name: cfg.cvbPremium?.name || 'CVB-Premium',
       subtitle: 'inkl. Veruntreuung',
-      price: '270 €',
+      price: prices.premium.month,
       priceSub: 'pro Monat',
       popular: true,
       btnClass: 'bg-[#384808] hover:bg-[#2D3A06] text-white shadow-sm',
     },
     {
       id: 'flex',
-      name: 'CVB-Flex',
+      name: cfg.cvbFlex?.name || 'CVB-Flex',
       subtitle: 'inkl. Veruntreuung',
-      price: 'ab 184 €',
+      price: prices.flex.month,
       priceSub: 'pro Monat',
       popular: false,
       btnClass: 'bg-[#F4F2E6] hover:bg-[#384808] text-[#384808] hover:text-white',
@@ -56,9 +100,11 @@ export const ComparisonTableSection = ({ onSelectPlan }) => {
     {
       label: 'Voll- / Teilkasko Selbstbehalt',
       tooltip: 'Selbstbeteiligung im Kaskofall',
-      plus: '1.500 € / Schadensfall',
-      premium: '1.500 € / Schadensfall',
-      flex: '2.500 € VK / 1.500 € TK',
+      plus: `${formatEuroIntDE(cfg.cvbPlus?.deductibleVK ?? 0)} / Schadensfall`,
+      premium: `${formatEuroIntDE(cfg.cvbPremium?.deductibleVK ?? 0)} / Schadensfall`,
+      flex: `${formatEuroIntDE(cfg.cvbFlex?.wohnmobil?.deductibleVK ?? 0)} VK / ${formatEuroIntDE(
+        cfg.cvbFlex?.wohnmobil?.deductibleTK ?? 0
+      )} TK`,
     },
     {
       label: 'Europäischer Schutzbrief',
@@ -104,10 +150,10 @@ export const ComparisonTableSection = ({ onSelectPlan }) => {
     },
     {
       label: 'Angabe Jahrespreis',
-      tooltip: 'Typischer jährlicher Richtwert inklusive Versicherungssteuer',
-      plus: 'ab 2.993,09 €',
-      premium: '3.250,00 €',
-      flex: 'ab 2.207,65 €',
+      tooltip: 'Jahresbeitrag inkl. Versicherungssteuer (Wohnmobil)',
+      plus: prices.plus.year,
+      premium: prices.premium.year,
+      flex: prices.flex.year,
       isHighlight: true,
     },
   ];
@@ -116,11 +162,7 @@ export const ComparisonTableSection = ({ onSelectPlan }) => {
     if (onSelectPlan) {
       onSelectPlan(planName);
     } else {
-      const el = document.getElementById('rechner') || document.getElementById('kontakt');
-      if (el) {
-        const y = el.getBoundingClientRect().top + window.pageYOffset - 84;
-        window.scrollTo({ top: y, behavior: 'smooth' });
-      }
+      scrollToAnchor('rechner', ...CONTACT_ANCHORS);
     }
   };
 
@@ -160,10 +202,13 @@ export const ComparisonTableSection = ({ onSelectPlan }) => {
       <div id="pakete" className="absolute -top-24 left-0 pointer-events-none" />
       <div className="max-w-[1400px] mx-auto px-4 sm:px-8 lg:px-12 space-y-8 sm:space-y-10">
         <SectionHeader
-          badge="PREISE AB DEM 1. FAHRZEUG"
-          title="Für jeden das passende"
-          accentWord="Paket"
-          subtitle="Maßgeschneiderte Lösungen für Deinen Bedarf: Transparente Konditionen ab dem 1. Fahrzeug mit verlässlichen Jahresbeiträgen."
+          badge={section?.badge || 'PREISE AB DEM 1. FAHRZEUG'}
+          title={section?.title || 'Für jeden das passende'}
+          accentWord={section?.title ? undefined : 'Paket'}
+          subtitle={
+            section?.subtitle ||
+            'Maßgeschneiderte Lösungen für Deinen Bedarf: Transparente Konditionen ab dem 1. Fahrzeug mit verlässlichen Jahresbeiträgen.'
+          }
         />
 
         {/* Member notice banner matching screenshot */}
@@ -259,7 +304,7 @@ export const ComparisonTableSection = ({ onSelectPlan }) => {
                         onClick={() => handleOrder(activePlan.name)}
                         className={`mt-2 w-full py-2 px-3 rounded-full text-xs font-spartan font-bold uppercase tracking-wider transition-colors cursor-pointer ${activePlan.btnClass}`}
                       >
-                        Jetzt bestellen
+                        Tarif berechnen
                       </button>
                     </div>
                   </th>
@@ -306,60 +351,37 @@ export const ComparisonTableSection = ({ onSelectPlan }) => {
                     <th className="p-6 text-sm font-spartan font-bold uppercase tracking-wider text-[#585828] w-2/5 min-w-[200px]">
                       Leistungsmerkmal
                     </th>
-                    <th className="p-6 text-center w-1/5 min-w-[170px] border-l border-[#A09048]/15 bg-white">
-                      <div className="space-y-1">
-                        <span className="font-spartan font-black text-xl uppercase text-[#384808] block">
-                          CVB-Plus
-                        </span>
-                        <span className="text-[11px] text-[#585828] block">inkl. Veruntreuung</span>
-                        <div className="pt-2">
-                          <span className="font-spartan font-black text-3xl text-[#384808]">250 €</span>
-                          <span className="text-[11px] text-[#585828] block">pro Monat</span>
+                    {plans.map((plan) => (
+                      <th
+                        key={plan.id}
+                        className={`p-6 text-center w-1/5 min-w-[170px] border-l border-[#A09048]/15 ${
+                          plan.popular ? 'bg-[#F4F2E6]/40 relative' : 'bg-white'
+                        }`}
+                      >
+                        <div className="space-y-1">
+                          <span className="font-spartan font-black text-xl uppercase text-[#384808] block">
+                            {plan.name}
+                          </span>
+                          <span className="text-[11px] text-[#585828] block">
+                            {plan.subtitle}
+                          </span>
+                          <div className="pt-2">
+                            <span className="font-spartan font-black text-3xl text-[#384808]">
+                              {plan.price}
+                            </span>
+                            <span className="text-[11px] text-[#585828] block">
+                              {plan.priceSub}
+                            </span>
+                          </div>
+                          <button
+                            onClick={() => handleOrder(plan.name)}
+                            className={`mt-3 w-full py-2 px-3 rounded-full text-xs font-spartan font-bold uppercase tracking-wider transition-colors cursor-pointer ${plan.btnClass}`}
+                          >
+                            Tarif berechnen
+                          </button>
                         </div>
-                        <button
-                          onClick={() => handleOrder('CVB-Plus')}
-                          className="mt-3 w-full py-2 px-3 rounded-full bg-[#F4F2E6] hover:bg-[#384808] text-[#384808] hover:text-white text-xs font-spartan font-bold uppercase tracking-wider transition-colors cursor-pointer"
-                        >
-                          Jetzt bestellen
-                        </button>
-                      </div>
-                    </th>
-                    <th className="p-6 text-center w-1/5 min-w-[170px] border-l border-[#A09048]/15 bg-[#F4F2E6]/40 relative">
-                      <div className="space-y-1">
-                        <span className="font-spartan font-black text-xl uppercase text-[#384808] block">
-                          CVB-Premium
-                        </span>
-                        <span className="text-[11px] text-[#585828] block">inkl. Veruntreuung</span>
-                        <div className="pt-2">
-                          <span className="font-spartan font-black text-3xl text-[#384808]">270 €</span>
-                          <span className="text-[11px] text-[#585828] block">pro Monat</span>
-                        </div>
-                        <button
-                          onClick={() => handleOrder('CVB-Premium')}
-                          className="mt-3 w-full py-2 px-3 rounded-full bg-[#384808] hover:bg-[#2D3A06] text-white text-xs font-spartan font-bold uppercase tracking-wider transition-colors shadow-sm cursor-pointer"
-                        >
-                          Jetzt bestellen
-                        </button>
-                      </div>
-                    </th>
-                    <th className="p-6 text-center w-1/5 min-w-[170px] border-l border-[#A09048]/15 bg-white">
-                      <div className="space-y-1">
-                        <span className="font-spartan font-black text-xl uppercase text-[#384808] block">
-                          CVB-Flex
-                        </span>
-                        <span className="text-[11px] text-[#585828] block">inkl. Veruntreuung</span>
-                        <div className="pt-2">
-                          <span className="font-spartan font-black text-3xl text-[#384808]">ab 184 €</span>
-                          <span className="text-[11px] text-[#585828] block">pro Monat</span>
-                        </div>
-                        <button
-                          onClick={() => handleOrder('CVB-Flex')}
-                          className="mt-3 w-full py-2 px-3 rounded-full bg-[#F4F2E6] hover:bg-[#384808] text-[#384808] hover:text-white text-xs font-spartan font-bold uppercase tracking-wider transition-colors cursor-pointer"
-                        >
-                          Jetzt bestellen
-                        </button>
-                      </div>
-                    </th>
+                      </th>
+                    ))}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#A09048]/15 text-sm">

@@ -13,15 +13,10 @@ import {
 import { ScrollReveal } from './ScrollReveal.jsx';
 import { SectionHeader } from './SectionHeader.jsx';
 import { TiltCard3D } from './TiltCard3D.jsx';
+import { scrollToAnchor } from '@/lib/scroll.js';
 
-export const AppSection = () => {
-  const scrollToFaq = () => {
-    const el = document.getElementById('faq');
-    if (el) {
-      const y = el.getBoundingClientRect().top + window.pageYOffset - 84;
-      window.scrollTo({ top: y, behavior: 'smooth' });
-    }
-  };
+export const AppSection = ({ section }) => {
+  const scrollToFaq = () => scrollToAnchor('faq');
 
   const appFeatures = [
     {
@@ -53,11 +48,14 @@ export const AppSection = () => {
       <div className="max-w-[1400px] mx-auto px-4 sm:px-8 lg:px-12 relative z-10 space-y-12 sm:space-y-16">
         {/* Section Header */}
         <SectionHeader
-          badge="MOBILE VERMIETER-APP"
-          badgeIcon={Smartphone}
-          title="Mehr erfahren in unserer"
-          accentWord="CVB Vermieter-APP"
-          subtitle="Wer mehr über den Caravan-Vermieter-Bund erfahren möchte, kann sich die CVB Vermieter-App auf sein Smartphone laden und hat als Kunde alle Informationen jederzeit griffbereit."
+          badge={section?.badge || 'MOBILE VERMIETER-APP'}
+          icon={Smartphone}
+          title={section?.title || 'Mehr erfahren in unserer'}
+          accentWord={section?.title ? undefined : 'CVB Vermieter-APP'}
+          subtitle={
+            section?.subtitle ||
+            'Wer mehr über den Caravan-Vermieter-Bund erfahren möchte, kann sich die CVB Vermieter-App auf sein Smartphone laden und hat als Kunde alle Informationen jederzeit griffbereit.'
+          }
         />
 
         {/* Equal Height Grid */}
@@ -74,10 +72,12 @@ export const AppSection = () => {
                     </div>
                     <div className="space-y-3 font-medium text-base sm:text-lg text-[#384808] leading-relaxed">
                       <p>
-                        Wer mehr über den Caravan-Vermieter-Bund erfahren möchte kann sich die CVB Vermieter-App auf sein Smartphone laden.
+                        {section?.appLead1 ||
+                          'Wer mehr über den Caravan-Vermieter-Bund erfahren möchte kann sich die CVB Vermieter-App auf sein Smartphone laden.'}
                       </p>
                       <p className="font-semibold text-[#172002]">
-                        Als CVB Kunde hat der Vermieter alle Informationen, jederzeit, griffbereit.
+                        {section?.appLead2 ||
+                          'Als CVB Kunde hat der Vermieter alle Informationen, jederzeit, griffbereit.'}
                       </p>
                     </div>
                   </div>
@@ -95,9 +95,9 @@ export const AppSection = () => {
                             <IconComponent size={20} />
                           </div>
                           <div>
-                            <h4 className="font-spartan font-bold text-sm sm:text-base text-[#172002] tracking-wide">
+                            <h3 className="font-spartan font-bold text-sm sm:text-base text-[#172002] tracking-wide">
                               {feat.title}
-                            </h4>
+                            </h3>
                             <p className="text-xs sm:text-sm text-[#585828] mt-0.5 leading-relaxed">
                               {feat.desc}
                             </p>
@@ -111,13 +111,13 @@ export const AppSection = () => {
                 {/* Primary Action Buttons verbatim: Download + Fragen */}
                 <div className="pt-4 border-t border-[#A09048]/20 flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 sm:gap-4">
                   <a
-                    href="https://qrco.de/CVB-Vermieter-APP"
+                    href={section?.appDownloadUrl || 'https://qrco.de/CVB-Vermieter-APP'}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center justify-center gap-3 px-8 py-3.5 rounded-full bg-[#384808] hover:bg-[#2D3A06] text-white text-xs sm:text-sm font-spartan font-bold uppercase tracking-wider transition-all shadow-lg hover:shadow-xl hover:-translate-y-0.5 cursor-pointer group w-full sm:w-auto"
                   >
                     <Download size={16} className="text-[#A09048] group-hover:animate-bounce" />
-                    <span>APP Downloaden</span>
+                    <span>{section?.appDownloadText || 'APP Downloaden'}</span>
                     <ArrowUpRight size={15} className="group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
                   </a>
 
@@ -144,7 +144,7 @@ export const AppSection = () => {
                 {/* Large Branded QR Code with Centered Logo */}
                 <div className="relative z-10 my-auto flex items-center justify-center py-2 sm:py-4 max-w-full">
                   <a
-                    href="https://qrco.de/CVB-Vermieter-APP"
+                    href={section?.appDownloadUrl || 'https://qrco.de/CVB-Vermieter-APP'}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="group block transition-transform duration-300 hover:scale-[1.02] cursor-pointer max-w-full"
@@ -154,6 +154,10 @@ export const AppSection = () => {
                       {/* The High-Resolution QR Code */}
                       <img
                         src="/images/cvb_app_qr_raw.svg"
+                        width={512}
+                        height={512}
+                        loading="lazy"
+                        decoding="async"
                         alt="CVB Vermieter-APP QR Code"
                         className="w-44 h-44 xs:w-52 xs:h-52 sm:w-64 sm:h-64 object-contain rounded-xl max-w-full"
                       />
@@ -162,6 +166,10 @@ export const AppSection = () => {
                       <div className="absolute inset-0 m-auto w-13 h-13 xs:w-16 xs:h-16 sm:w-20 sm:h-20 rounded-2xl bg-white p-1.5 sm:p-2 border-2 border-[#A09048] shadow-[0_6px_20px_rgba(0,0,0,0.25)] flex items-center justify-center transition-transform duration-300 group-hover:scale-110">
                         <img
                           src="/images/cvb_caravan_vermieter_bund_logo.png"
+                          width={939}
+                          height={218}
+                          loading="lazy"
+                          decoding="async"
                           alt="CVB Logo"
                           className="w-full h-full object-contain"
                         />
@@ -174,17 +182,18 @@ export const AppSection = () => {
                 <div className="relative z-10 space-y-4 max-w-md mx-auto w-full pt-4 border-t border-[#A09048]/25">
                   <div className="space-y-1.5">
                     <h3 className="font-spartan font-black text-2xl sm:text-3xl uppercase tracking-wider text-white">
-                      CVB - Vermieter APP<span className="text-[#A09048]">.</span>
+                      {section?.appCardTitle || 'CVB - Vermieter APP'}<span className="text-[#A09048]">.</span>
                     </h3>
                     <p className="text-xs sm:text-sm text-[#F4F2E6]/85 leading-relaxed">
-                      Mit der CVB App hast Du Deinen Caravan-Vermieter-Bund direkt in der Hand...
+                      {section?.appCardSubtitle ||
+                        'Mit der CVB App hast Du Deinen Caravan-Vermieter-Bund direkt in der Hand...'}
                     </p>
                   </div>
 
                   {/* App Store & Google Play Badges verbatim */}
                   <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 pt-2 w-full sm:w-auto">
                     <a
-                      href="https://apps.apple.com/de/app/cvb-vermieter-app/id6745691091"
+                      href={section?.appStoreUrl || 'https://apps.apple.com/de/app/cvb-vermieter-app/id6745691091'}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="flex items-center justify-center gap-3 py-2.5 px-5 rounded-2xl bg-[#000000] text-white hover:bg-neutral-800 transition-all border border-white/15 hover:border-[#A09048]/60 shadow-md group cursor-pointer"
@@ -203,7 +212,7 @@ export const AppSection = () => {
                     </a>
 
                     <a
-                      href="https://play.google.com/store/apps/details?id=de.einfach.cvbvermieterapp.production"
+                      href={section?.googlePlayUrl || 'https://play.google.com/store/apps/details?id=de.einfach.cvbvermieterapp.production'}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="flex items-center justify-center gap-3 py-2.5 px-5 rounded-2xl bg-[#000000] text-white hover:bg-neutral-800 transition-all border border-white/15 hover:border-[#A09048]/60 shadow-md group cursor-pointer"

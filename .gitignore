@@ -2,8 +2,13 @@ node_modules/
 .next/
 out/
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
 next-env.d.ts
 *.log
 
+
+# Local database snapshots / seeds (may contain credential hashes)
+backend/data/db.json
+frontend/data/db.json
+backend/uploads/

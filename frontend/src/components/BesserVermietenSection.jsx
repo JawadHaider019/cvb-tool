@@ -18,15 +18,10 @@ import {
 import { SectionHeader } from './SectionHeader.jsx';
 import { ScrollReveal } from './ScrollReveal.jsx';
 import { TiltCard3D } from './TiltCard3D.jsx';
+import { scrollToAnchor } from '@/lib/scroll.js';
 
-export const BesserVermietenSection = () => {
-  const scrollTo = (id) => {
-    const el = document.getElementById(id);
-    if (el) {
-      const y = el.getBoundingClientRect().top + window.pageYOffset - 84;
-      window.scrollTo({ top: y, behavior: 'smooth' });
-    }
-  };
+export const BesserVermietenSection = ({ section }) => {
+  const scrollTo = (id) => scrollToAnchor(id);
 
   return (
     <section
@@ -39,11 +34,34 @@ export const BesserVermietenSection = () => {
       <div className="max-w-[1400px] mx-auto px-4 sm:px-8 lg:px-12 space-y-12 sm:space-y-16 relative z-10">
         {/* Section Header: Clean professional badge */}
         <SectionHeader
-          badge="CVB MEHRWERTE & KONZEPT"
-          title="Besser Vermieten"
-          accentWord="mit dem CVB"
-          subtitle="Mit den Angeboten des Caravan-Vermieter-Bund optimierst Du Deine Wohnmobilvermietung oder startest direkt mit den passenden Lösungen."
+          badge={section?.badge || 'CVB MEHRWERTE & KONZEPT'}
+          title={section?.title || 'Besser Vermieten'}
+          accentWord={section?.title ? undefined : 'mit dem CVB'}
+          subtitle={
+            section?.subtitle ||
+            'Mit den Angeboten des Caravan-Vermieter-Bund optimierst Du Deine Wohnmobilvermietung oder startest direkt mit den passenden Lösungen.'
+          }
         />
+
+        {/* Optional intro copy from the admin panel */}
+        {section?.body?.trim() && (
+          <ScrollReveal>
+            <div className="max-w-4xl space-y-4 -mt-4">
+              {section.body
+                .split('\n')
+                .map((line) => line.trim())
+                .filter(Boolean)
+                .map((paragraph, idx) => (
+                  <p
+                    key={idx}
+                    className="text-sm sm:text-base text-[#585828] leading-relaxed"
+                  >
+                    {paragraph}
+                  </p>
+                ))}
+            </div>
+          </ScrollReveal>
+        )}
 
         {/* 4 Feature Bento Cards */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8">

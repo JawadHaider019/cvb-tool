@@ -1,6 +1,11 @@
 import React from 'react';
 import Link from 'next/link';
 import { ArrowLeft, Shield } from 'lucide-react';
+import { fetchPublicContent } from '@/lib/api.js';
+import { Header } from '@/components/Header.jsx';
+import { Footer } from '@/components/Footer.jsx';
+
+export const dynamic = 'force-dynamic';
 
 export const metadata = {
   title: 'Datenschutzerklärung | SelbstfahrerVermietversicherung.online',
@@ -8,9 +13,15 @@ export const metadata = {
     'Datenschutzerklärung der DS-Caravaning GmbH für SelbstfahrerVermietversicherung.online.',
 };
 
-export default function DatenschutzPage() {
+export default async function DatenschutzPage() {
+  const content = await fetchPublicContent();
+  const settings = content.generalSettings || {};
+
   return (
-    <main className="min-h-screen bg-[#F4F2E6]/50 py-12 px-4 sm:px-8">
+    <div className="min-h-screen flex flex-col bg-white">
+      <Header solid settings={settings} />
+
+      <main className="flex-1 bg-[#F4F2E6]/50 pt-[120px] sm:pt-[140px] pb-12 px-4 sm:px-8">
       <div className="max-w-3xl mx-auto bg-white rounded-[28px] border border-[#A09048]/30 shadow-sm p-6 sm:p-10 space-y-6">
         <Link
           href="/"
@@ -169,6 +180,9 @@ export default function DatenschutzPage() {
         </div>
       </div>
     </main>
+
+      <Footer settings={settings} />
+    </div>
   );
 }
 

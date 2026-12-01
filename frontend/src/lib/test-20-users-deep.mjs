@@ -7,9 +7,9 @@ import {
   formatEuroIntDE,
   roundUpToThousand,
 } from './calculator.js';
-import { sendInsuranceEmails } from './email.js';
+import { sendInsuranceEmails } from '../../../backend/src/email.js';
 
-const dbPath = path.resolve(process.cwd(), 'data/db.json');
+const dbPath = path.resolve(process.cwd(), '../backend/data/db.json');
 const db = JSON.parse(fs.readFileSync(dbPath, 'utf8'));
 const config = db.insuranceConfig;
 const settings = db.generalSettings;
@@ -264,9 +264,10 @@ console.log('[User 17 - Sandra V.] Brand compliance (zero Horbach) & verbatim be
     'src/components/PlanOverviewSection.jsx',
     'src/components/ComparisonTableSection.jsx',
     'src/lib/calculator.js',
-    'src/lib/db.js',
-    'src/lib/email.js',
-    'data/db.json',
+    'src/lib/default-config.js',
+    '../backend/src/db.js',
+    '../backend/src/email.js',
+    '../backend/data/db.json',
   ];
   for (const rel of srcFiles) {
     const content = fs.readFileSync(path.resolve(process.cwd(), rel), 'utf8');

@@ -106,8 +106,11 @@ export const CalculatorSection = ({
       <div className="max-w-[1400px] mx-auto px-4 sm:px-8 lg:px-12 space-y-10">
         <SectionHeader
           badge={section?.badge || 'LIVE-TARIFRECHNER 2027'}
-          title="Ihren passenden CVB-Tarif"
-          accentWord="sofort berechnen"
+          title={section?.title?.trim() || 'Ihren passenden CVB-Tarif'}
+          accentWord={
+            section?.accentWord?.trim() ||
+            (section?.title?.trim() ? undefined : 'sofort berechnen')
+          }
           subtitle={
             section?.subtitle ||
             'Wählen Sie Fahrzeugart, Kaufpreis und Baujahr. Sie sehen sofort alle verfügbaren Tarife im direkten Vergleich.'

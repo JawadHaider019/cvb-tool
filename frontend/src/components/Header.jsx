@@ -4,10 +4,23 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { Menu, X, ArrowRight, ShieldCheck, Mail, Phone, ChevronRight } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import { usePathname, useRouter } from 'next/navigation';
+import { scrollToAnchor } from '@/lib/scroll.js';
 
-export const Header = () => {
+/**
+ * Site header. Rendered at page level (never inside a content section), so
+ * hiding or reordering sections in the admin panel can never remove the
+ * navigation. `solid` forces the opaque style for pages that do not start
+ * with the dark hero.
+ */
+export const Header = ({ solid = false, settings }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
+  const pathname = usePathname();
+  const router = useRouter();
+
+  const contactEmail = settings?.contactEmail || 'info@caravan-vermieter-bund.de';
+  const contactPhone = settings?.contactPhone || '+49 (0) 172 21 111 89';
 
   useEffect(() => {
     const handleScroll = () => {
@@ -38,30 +51,29 @@ export const Header = () => {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  const scrollToSection = (id) => {
+  // On the homepage the nav scrolls; on every other page it links back to the
+  // homepage anchor, so no nav item is ever a dead click.
+  const isHome = pathname === '/';
+
+  const goToSection = (id, fallback) => {
     setMobileMenuOpen(false);
-    const element = document.getElementById(id);
-    if (element) {
-      const yOffset = -84;
-      const y =
-        element.getBoundingClientRect().top + window.pageYOffset + yOffset;
-      window.scrollTo({ top: y, behavior: 'smooth' });
-    }
+    if (isHome && scrollToAnchor(id, ...(fallback || []))) return;
+    router.push(`/#${id}`);
   };
 
   const navItems = [
+    { id: 'rechner', label: 'Tarifrechner' },
     { id: 'versicherungen', label: 'Versicherungen' },
     { id: 'besser-vermieten', label: 'Über uns' },
-    { id: 'app', label: 'Vermieter-App' },
     { id: 'faq', label: 'FAQ' },
-    { id: 'kontakt', label: 'Kontakt' },
+    { id: 'kontakt', label: 'Kontakt', fallback: ['footer'] },
   ];
 
   return (
     <>
       <header
-        className={`sticky top-0 z-40 w-full transition-all duration-300 ${
-          isScrolled
+        className={`fixed top-0 inset-x-0 z-40 w-full transition-all duration-300 ${
+          isScrolled || solid
             ? 'bg-[#172002]/95 backdrop-blur-md border-b border-[#A09048]/35 shadow-[0_4px_24px_-4px_rgba(23,32,2,0.6)] py-2.5 sm:py-3'
             : 'bg-transparent border-b border-[#A09048]/20 py-3.5 sm:py-4'
         }`}
@@ -76,6 +88,9 @@ export const Header = () => {
               <img
                 src="/images/cvb_caravan_vermieter_bund_logo.png"
                 alt="Caravan-Vermieter-Bund (CVB)"
+                width={939}
+                height={218}
+                decoding="async"
                 className="h-8 sm:h-9 w-auto object-contain shrink-0"
               />
             </div>
@@ -86,14 +101,10 @@ export const Header = () => {
             aria-label="Hauptnavigation"
             className="hidden lg:flex items-center gap-8 xl:gap-10"
           >
-            {[
-              { id: 'versicherungen', label: 'Versicherungen' },
-              { id: 'besser-vermieten', label: 'Über uns' },
-              { id: 'kontakt', label: 'Kontakt' },
-            ].map((item) => (
+            {navItems.map((item) => (
               <button
                 key={item.id}
-                onClick={() => scrollToSection(item.id)}
+                onClick={() => goToSection(item.id, item.fallback)}
                 className="group relative py-2 text-[13px] font-bold uppercase tracking-[0.08em] text-[#F4F2E6] hover:text-[#A09048] transition-colors cursor-pointer whitespace-nowrap"
               >
                 <span>{item.label}</span>
@@ -105,7 +116,7 @@ export const Header = () => {
           {/* Desktop CTA */}
           <div className="hidden lg:flex items-center">
             <button
-              onClick={() => scrollToSection('versicherungen')}
+              onClick={() => goToSection('rechner', ['versicherungen'])}
               className="px-6 py-2.5 rounded-full bg-[#A09048] hover:bg-[#889028] text-[#172002] hover:text-white text-xs sm:text-[13px] font-spartan font-bold uppercase tracking-wider transition-all shadow-md hover:shadow-lg flex items-center gap-2.5 group cursor-pointer"
             >
               <span>Jetzt Versicherung wählen</span>
@@ -156,6 +167,10 @@ export const Header = () => {
                     <img
                       src="/images/cvb_caravan_vermieter_bund_logo.png"
                       alt="Caravan-Vermieter-Bund"
+                      width={939}
+                      height={218}
+                      loading="lazy"
+                      decoding="async"
                       className="h-8 w-auto object-contain"
                     />
                   </div>
@@ -174,7 +189,7 @@ export const Header = () => {
                   {navItems.map((item) => (
                     <button
                       key={item.id}
-                      onClick={() => scrollToSection(item.id)}
+                      onClick={() => goToSection(item.id, item.fallback)}
                       className="w-full flex items-center justify-between px-4 py-3 rounded-xl text-left font-spartan font-bold text-sm uppercase tracking-wider text-[#F4F2E6] hover:bg-white/10 hover:text-[#A09048] transition-colors group cursor-pointer"
                     >
                       <span className="flex items-center gap-2.5">
@@ -192,7 +207,7 @@ export const Header = () => {
                 {/* Primary CTA Button */}
                 <div className="pt-2">
                   <button
-                    onClick={() => scrollToSection('versicherungen')}
+                    onClick={() => goToSection('rechner', ['versicherungen'])}
                     className="w-full py-3.5 px-5 rounded-full bg-[#A09048] hover:bg-[#889028] text-[#172002] hover:text-white text-xs font-spartan font-bold uppercase tracking-wider transition-all shadow-md flex items-center justify-between cursor-pointer group"
                   >
                     <span>Jetzt Versicherung wählen</span>
@@ -208,18 +223,18 @@ export const Header = () => {
               <div className="pt-6 border-t border-[#A09048]/20 space-y-4">
                 <div className="space-y-2 text-xs text-[#F4F2E6]/75">
                   <a
-                    href="mailto:info@caravan-vermieter-bund.de"
+                    href={`mailto:${contactEmail}`}
                     className="flex items-center gap-2 hover:text-[#A09048] transition-colors break-all"
                   >
                     <Mail size={13} className="text-[#A09048] shrink-0" />
-                    <span>info@caravan-vermieter-bund.de</span>
+                    <span>{contactEmail}</span>
                   </a>
                   <a
-                    href="tel:+491722111189"
+                    href={`tel:${contactPhone.replace(/[^+\d]/g, '')}`}
                     className="flex items-center gap-2 hover:text-[#A09048] transition-colors"
                   >
                     <Phone size={13} className="text-[#A09048] shrink-0" />
-                    <span>+49 (0) 172 21 111 89</span>
+                    <span>{contactPhone}</span>
                   </a>
                 </div>
 

@@ -4,8 +4,14 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { Mail, Phone, MapPin, ExternalLink, ShieldCheck, X } from 'lucide-react';
 
-export const Footer = () => {
+export const Footer = ({ settings }) => {
   const [cookieOpen, setCookieOpen] = useState(false);
+
+  // Contact details and the CVB link come from the admin settings.
+  const contactEmail = settings?.contactEmail || 'info@caravan-vermieter-bund.de';
+  const contactPhone = settings?.contactPhone || '+49 (0) 172 21 111 89';
+  const companyAddress = settings?.companyAddress || 'Wiesenstr. 48, 41372 Niederkrüchten';
+  const cvbWebsiteUrl = settings?.cvbWebsiteUrl || 'https://caravan-vermieter-bund.de';
 
   useEffect(() => {
     if (!cookieOpen) return;
@@ -17,7 +23,7 @@ export const Footer = () => {
   }, [cookieOpen]);
 
   return (
-    <footer id="kontakt" className="relative bg-[#172002] text-white border-t border-[#A09048]/35 overflow-hidden">
+    <footer id="footer" className="relative bg-[#172002] text-white border-t border-[#A09048]/35 overflow-hidden">
       {/* Background glow */}
       <div className="absolute top-0 left-1/3 w-[600px] h-[300px] bg-[#A09048]/10 rounded-full blur-[140px] pointer-events-none" />
 
@@ -31,6 +37,10 @@ export const Footer = () => {
                 <img
                   src="/images/cvb_caravan_vermieter_bund_logo.png"
                   alt="Caravan-Vermieter-Bund (CVB)"
+                  width={939}
+                  height={218}
+                  loading="lazy"
+                  decoding="async"
                   className="h-11 sm:h-12 w-auto object-contain"
                 />
               </div>
@@ -95,7 +105,7 @@ export const Footer = () => {
             <ul className="space-y-2.5 text-xs sm:text-sm text-[#F4F2E6]/85">
               <li>
                 <a
-                  href="https://caravanvermieterbund.de/"
+                  href={cvbWebsiteUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="hover:text-[#A09048] transition-colors inline-flex items-center gap-1.5"
@@ -219,22 +229,22 @@ export const Footer = () => {
             {/* Direct Contact Summary */}
             <div className="pt-3 border-t border-white/10 text-xs text-[#F4F2E6]/75 space-y-2">
               <a
-                href="mailto:info@caravan-vermieter-bund.de"
+                href={`mailto:${contactEmail}`}
                 className="flex items-center gap-2 hover:text-white transition-colors"
               >
                 <Mail size={13} className="text-[#A09048] shrink-0" />
-                <span className="break-all">info@caravan-vermieter-bund.de</span>
+                <span className="break-all">{contactEmail}</span>
               </a>
               <a
-                href="tel:+491722111189"
+                href={`tel:${contactPhone.replace(/[^+\d]/g, '')}`}
                 className="flex items-center gap-2 hover:text-white transition-colors"
               >
                 <Phone size={13} className="text-[#A09048] shrink-0" />
-                <span>+49 (0) 172 21 111 89</span>
+                <span>{contactPhone}</span>
               </a>
               <p className="flex items-start gap-2 text-[11px] text-[#F4F2E6]/60 pt-0.5">
                 <MapPin size={13} className="text-[#A09048] shrink-0 mt-0.5" />
-                <span>Wiesenstr. 48, 41372 Niederkrüchten</span>
+                <span>{companyAddress}</span>
               </p>
             </div>
           </div>

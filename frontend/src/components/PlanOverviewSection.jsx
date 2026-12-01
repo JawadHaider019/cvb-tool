@@ -101,10 +101,13 @@ export const PlanOverviewSection = ({
     <section id="loesungen" className="py-16 sm:py-22 bg-[#FBFBFA] border-b border-[#A09048]/20">
       <div className="max-w-[1400px] mx-auto px-4 sm:px-8 lg:px-12 space-y-12">
         <SectionHeader
-          badge="TARIFÜBERSICHT"
-          title="Die CVB-Lösungen"
-          accentWord="im Detail"
-          subtitle="Kurzvorstellung der einzelnen CVB-Lösungen: Drei abgestimmte Rahmenverträge für Wohnmobil und Wohnwagen – vom Allrounder bis zum Flex-Tarif."
+          badge={section?.badge || 'TARIFÜBERSICHT'}
+          title={section?.title || 'Die CVB-Lösungen'}
+          accentWord={section?.title ? undefined : 'im Detail'}
+          subtitle={
+            section?.subtitle ||
+            'Kurzvorstellung der einzelnen CVB-Lösungen: Drei abgestimmte Rahmenverträge für Wohnmobil und Wohnwagen – vom Allrounder bis zum Flex-Tarif.'
+          }
         />
 
         {/* Row 1: The 3 Main Solution Cards */}
@@ -163,7 +166,7 @@ export const PlanOverviewSection = ({
                             : 'bg-[#F4F2E6] text-[#384808] hover:bg-[#384808] hover:text-white'
                         }`}
                       >
-                        <span>Jetzt anfragen</span>
+                        <span>Tarif berechnen</span>
                         <ArrowRight size={14} />
                       </a>
                     </div>
@@ -222,7 +225,7 @@ export const PlanOverviewSection = ({
                         href="#rechner"
                         className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-full text-xs font-spartan font-bold uppercase tracking-wider transition-all bg-[#F4F2E6] hover:bg-[#384808] text-[#384808] hover:text-white group/btn shadow-xs hover:shadow-md cursor-pointer"
                       >
-                        <span>{info.title.replace(' Informationen', '')} anfragen</span>
+                        <span>{info.title.replace(' Informationen', '')} berechnen</span>
                         <ArrowRight size={14} className="group-hover/btn:translate-x-1 transition-transform" />
                       </a>
                     </div>

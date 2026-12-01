@@ -1,6 +1,11 @@
 import React from 'react';
 import Link from 'next/link';
 import { ArrowLeft, Shield } from 'lucide-react';
+import { fetchPublicContent } from '@/lib/api.js';
+import { Header } from '@/components/Header.jsx';
+import { Footer } from '@/components/Footer.jsx';
+
+export const dynamic = 'force-dynamic';
 
 export const metadata = {
   title: 'Impressum | SelbstfahrerVermietversicherung.online',
@@ -8,9 +13,15 @@ export const metadata = {
     'Impressum und Anbieterkennzeichnung gemäß § 5 DDG der DS-Caravaning GmbH / Caravan-Vermieter-Bund.',
 };
 
-export default function ImpressumPage() {
+export default async function ImpressumPage() {
+  const content = await fetchPublicContent();
+  const settings = content.generalSettings || {};
+
   return (
-    <main className="min-h-screen bg-[#F4F2E6]/50 py-12 px-4 sm:px-8">
+    <div className="min-h-screen flex flex-col bg-white">
+      <Header solid settings={settings} />
+
+      <main className="flex-1 bg-[#F4F2E6]/50 pt-[120px] sm:pt-[140px] pb-12 px-4 sm:px-8">
       <div className="max-w-3xl mx-auto bg-white rounded-[28px] border border-[#A09048]/30 shadow-sm p-6 sm:p-10 space-y-6">
         <Link
           href="/"
@@ -164,6 +175,9 @@ export default function ImpressumPage() {
         </div>
       </div>
     </main>
+
+      <Footer settings={settings} />
+    </div>
   );
 }
 

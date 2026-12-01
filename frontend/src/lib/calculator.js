@@ -40,12 +40,20 @@ export function formatEuroIntDE(value) {
   return value.toLocaleString('de-DE', { maximumFractionDigits: 0 }) + ' €';
 }
 
+/** Benefit lists are rendered with .map(), so never hand back a non-array. */
+function asList(value) {
+  return Array.isArray(value) ? value : [];
+}
+
 /**
  * Helper to look up a price from sorted tier steps [{ maxV, price }].
- * Returns null if roundedValue > last step's maxV.
+ * Returns null below `minV` or above the last step's maxV.
  */
-function lookupStepPrice(roundedValue, steps) {
+function lookupStepPrice(roundedValue, steps, minV = 0) {
   if (!Array.isArray(steps) || steps.length === 0 || roundedValue <= 0) {
+    return null;
+  }
+  if (roundedValue < (Number(minV) || 0)) {
     return null;
   }
   const sorted = [...steps].sort((a, b) => a.maxV - b.maxV);
@@ -88,7 +96,7 @@ export function calculateInsurancePlans(input, config) {
         isRecommended: false,
         isLiabilityOnly: false,
         specialNote: null,
-        benefits: plusCfg.benefits,
+        benefits: asList(plusCfg.benefits),
       },
       {
         planId: 'cvb_premium',
@@ -101,7 +109,7 @@ export function calculateInsurancePlans(input, config) {
         isRecommended: false,
         isLiabilityOnly: false,
         specialNote: null,
-        benefits: premCfg.benefits,
+        benefits: asList(premCfg.benefits),
       },
       {
         planId: 'cvb_flex',
@@ -114,7 +122,7 @@ export function calculateInsurancePlans(input, config) {
         isRecommended: false,
         isLiabilityOnly: false,
         specialNote: null,
-        benefits: flexCfg.wohnwagen?.benefits ?? [],
+        benefits: asList(flexCfg.wohnwagen?.benefits),
       },
     ];
 
@@ -130,7 +138,11 @@ export function calculateInsurancePlans(input, config) {
 
   // 1. CVB-Plus
   const plusVehicle = plusCfg[vehicleKey];
-  const plusRawPrice = lookupStepPrice(roundedValue, plusVehicle?.steps);
+  const plusRawPrice = lookupStepPrice(
+    roundedValue,
+    plusVehicle?.steps,
+    plusVehicle?.minV
+  );
   const plusPrice = plusRawPrice !== null ? roundCents(plusRawPrice) : null;
 
   const plusResult = {
@@ -144,7 +156,7 @@ export function calculateInsurancePlans(input, config) {
     isRecommended: false,
     isLiabilityOnly: false,
     specialNote: null,
-    benefits: plusCfg.benefits,
+    benefits: asList(plusCfg.benefits),
   };
 
   // 2. CVB-Premium
@@ -153,6 +165,7 @@ export function calculateInsurancePlans(input, config) {
   if (
     roundedValue > 0 &&
     premVehicle &&
+    roundedValue >= (Number(premVehicle.minV) || 0) &&
     roundedValue <= premVehicle.maxV &&
     premVehicle.price > 0
   ) {
@@ -170,7 +183,7 @@ export function calculateInsurancePlans(input, config) {
     isRecommended: false,
     isLiabilityOnly: false,
     specialNote: null,
-    benefits: premCfg.benefits,
+    benefits: asList(premCfg.benefits),
   };
 
   // 3. CVB-Flex
@@ -180,14 +193,23 @@ export function calculateInsurancePlans(input, config) {
   let isLiabilityOnly = false;
   let specialNote = null;
 
-  if (roundedValue > 0 && flexVehicle) {
+  // minInsurableV is the eligibility floor; minV below is only the value the
+  // Kasko share is calculated from.
+  if (
+    roundedValue > 0 &&
+    flexVehicle &&
+    roundedValue >= (Number(flexVehicle.minInsurableV) || 0) &&
+    roundedValue <= flexVehicle.maxV
+  ) {
     if (vehicleAge > flexCfg.maxKaskoAge) {
-      // Older than 10 years: only liability ("Nur Haftpflicht") for configured liabilityOnlyPrice
+      // Older than maxKaskoAge: only liability ("Nur Haftpflicht") for the
+      // configured liabilityOnlyPrice. Still bound by the insurable maximum
+      // value above — a vehicle outside the table has no tariff at all.
       isLiabilityOnly = true;
       specialNote = flexCfg.liabilityOnlyLabel || 'Nur Haftpflicht';
       flexPrice = roundCents(flexVehicle.liabilityOnlyPrice);
       flexStatus = null;
-    } else if (roundedValue <= flexVehicle.maxV) {
+    } else {
       // Formula: (baseFixed + max(V, minV) * perThousandRate / 1000 * factor1) * factor2
       const effectiveV = Math.max(roundedValue, flexVehicle.minV);
       const rawFlex =
@@ -211,7 +233,7 @@ export function calculateInsurancePlans(input, config) {
     isRecommended: false,
     isLiabilityOnly,
     specialNote,
-    benefits: flexVehicle?.benefits ?? flexCfg.benefits,
+    benefits: asList(flexVehicle?.benefits ?? flexCfg.benefits),
   };
 
   const plans = [plusResult, premResult, flexResult];

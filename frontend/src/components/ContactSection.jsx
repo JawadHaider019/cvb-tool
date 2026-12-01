@@ -81,7 +81,7 @@ export const ContactSection = ({
         <SectionHeader
           badge={section.badge}
           title={section.title}
-          accentWord="BERATUNG"
+          accentWord={section.accentWord !== undefined ? section.accentWord : 'BERATUNG'}
           subtitle={section.subtitle}
         />
 

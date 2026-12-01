@@ -347,7 +347,7 @@ export const RequestModal = ({
                   className="tech-cta-primary disabled:opacity-60"
                 >
                   <span>
-                    {submitting ? 'Wird gesendet...' : 'Jetzt verbindlich anfragen'}
+                    {submitting ? 'Wird gesendet...' : 'Anfrage absenden'}
                   </span>
                   <span className="tech-ci">
                     <Send size={15} />

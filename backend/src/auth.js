@@ -1,11 +1,13 @@
 import crypto from 'crypto';
-import { cookies } from 'next/headers';
 
 export const ADMIN_COOKIE_NAME = 'cvb_admin_session';
 
-const SESSION_SECRET =
-  process.env.ADMIN_SESSION_SECRET ||
-  'cvb-selbstfahrer-session-secret-change-in-prod-2027';
+function getSessionSecret() {
+  return (
+    process.env.ADMIN_SESSION_SECRET ||
+    'cvb-selbstfahrer-session-secret-change-in-prod-2027'
+  );
+}
 
 // In-memory rate limiting & brute-force protection
 const ipRequestsMap = new Map();
@@ -55,27 +57,45 @@ export function clearFailedLogins(ip) {
   adminFailedAttemptsMap.delete(ip);
 }
 
-export function signSessionToken() {
+/**
+ * Session tokens carry the account's session epoch. Logging out or changing
+ * the password bumps that epoch, which invalidates every token issued before
+ * it — a stolen cookie no longer stays valid for its full 12 hours.
+ * @param {number} epoch current session epoch
+ */
+export function signSessionToken(epoch = 0) {
   const expiresAt = Date.now() + 1000 * 60 * 60 * 12; // 12 hours
-  const payload = `${expiresAt}.${crypto.randomBytes(16).toString('hex')}`;
+  const payload = `${expiresAt}.${Number(epoch) || 0}.${crypto
+    .randomBytes(16)
+    .toString('hex')}`;
   const sig = crypto
-    .createHmac('sha256', SESSION_SECRET)
+    .createHmac('sha256', getSessionSecret())
     .update(payload)
     .digest('hex');
   return `${payload}.${sig}`;
 }
 
-export function verifySessionToken(token) {
+/**
+ * @param {string|undefined} token
+ * @param {number} currentEpoch epoch the account is on right now
+ */
+export function verifySessionToken(token, currentEpoch = 0) {
   if (!token) return false;
   const parts = token.split('.');
-  if (parts.length !== 3) return false;
-  const [expiresAtStr, nonce, sig] = parts;
+  if (parts.length !== 4) return false;
+  const [expiresAtStr, epochStr, nonce, sig] = parts;
+
   const expiresAt = Number(expiresAtStr);
   if (!Number.isFinite(expiresAt) || Date.now() > expiresAt) return false;
 
-  const payload = `${expiresAtStr}.${nonce}`;
+  const tokenEpoch = Number(epochStr);
+  if (!Number.isFinite(tokenEpoch) || tokenEpoch !== (Number(currentEpoch) || 0)) {
+    return false;
+  }
+
+  const payload = `${expiresAtStr}.${epochStr}.${nonce}`;
   const expectedSig = crypto
-    .createHmac('sha256', SESSION_SECRET)
+    .createHmac('sha256', getSessionSecret())
     .update(payload)
     .digest('hex');
 
@@ -83,11 +103,5 @@ export function verifySessionToken(token) {
   const expectedBuf = Buffer.from(expectedSig, 'hex');
   if (sigBuf.length !== expectedBuf.length) return false;
   return crypto.timingSafeEqual(sigBuf, expectedBuf);
-}
-
-export async function isAdminAuthenticated() {
-  const cookieStore = await cookies();
-  const token = cookieStore.get(ADMIN_COOKIE_NAME)?.value;
-  return verifySessionToken(token);
 }
 

@@ -1,9 +1,201 @@
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
+import pg from 'pg';
 
-const DATA_DIR = path.join(process.cwd(), 'data');
-const DB_FILE = path.join(DATA_DIR, 'db.json');
+const { Pool } = pg;
+const LEGACY_DB_FILE = path.join(process.cwd(), 'data', 'db.json');
+
+/** Fallback admin password for a fresh install when no env value is given. */
+const DEFAULT_ADMIN_PASSWORD = 'cvb-versicherung-2027';
+
+let _pool = null;
+let _schemaReady = null;
+
+function getPool() {
+  if (_pool) return _pool;
+  const connectionString = process.env.DATABASE_URL;
+  if (!connectionString) {
+    throw new Error(
+      'DATABASE_URL ist nicht gesetzt. Bitte PostgreSQL-Verbindungs-URL in backend/.env konfigurieren.'
+    );
+  }
+  _pool = new Pool({
+    connectionString,
+    ssl: process.env.PGSSL === 'true' ? { rejectUnauthorized: false } : false,
+  });
+  return _pool;
+}
+
+async function ensureSchemaAndSeed() {
+  if (_schemaReady) return _schemaReady;
+  _schemaReady = (async () => {
+    const pool = getPool();
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS sections (
+        id TEXT PRIMARY KEY,
+        sort_order INTEGER NOT NULL,
+        visible BOOLEAN NOT NULL DEFAULT TRUE,
+        data JSONB NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS faqs (
+        id TEXT PRIMARY KEY,
+        sort_order INTEGER NOT NULL,
+        visible BOOLEAN NOT NULL DEFAULT TRUE,
+        question TEXT NOT NULL,
+        answer TEXT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS requests (
+        id TEXT PRIMARY KEY,
+        created_at TEXT NOT NULL,
+        created_ts TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        status TEXT NOT NULL DEFAULT 'neu',
+        email TEXT NOT NULL,
+        chosen_plan TEXT NOT NULL,
+        vehicle_type TEXT NOT NULL,
+        data JSONB NOT NULL
+      );
+      ALTER TABLE requests ADD COLUMN IF NOT EXISTS created_ts TIMESTAMPTZ NOT NULL DEFAULT NOW();
+      CREATE INDEX IF NOT EXISTS idx_requests_created_ts ON requests(created_ts DESC);
+      CREATE INDEX IF NOT EXISTS idx_requests_status ON requests(status);
+
+      CREATE TABLE IF NOT EXISTS app_config (
+        key TEXT PRIMARY KEY,
+        value JSONB NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS audit_log (
+        id SERIAL PRIMARY KEY,
+        timestamp TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        action TEXT NOT NULL,
+        details JSONB NOT NULL DEFAULT '{}'::jsonb
+      );
+    `);
+
+    const { rows } = await pool.query('SELECT COUNT(*)::int AS cnt FROM sections');
+    if (rows[0].cnt === 0) {
+      let seed = null;
+      if (fs.existsSync(LEGACY_DB_FILE)) {
+        try {
+          seed = JSON.parse(fs.readFileSync(LEGACY_DB_FILE, 'utf-8'));
+          console.log(`[db] Seed aus ${LEGACY_DB_FILE} übernommen (Inhalte, nicht Zugangsdaten).`);
+        } catch {
+          seed = null;
+        }
+      }
+      if (!seed) {
+        seed = createDefaultDatabase();
+      } else {
+        // Never adopt a credential hash from a file on disk: the admin password
+        // of a new installation always comes from ADMIN_INITIAL_PASSWORD.
+        seed.adminPasswordHash = hashPassword(
+          process.env.ADMIN_INITIAL_PASSWORD || DEFAULT_ADMIN_PASSWORD
+        );
+        seed.adminEmail =
+          process.env.ADMIN_INITIAL_EMAIL || seed.adminEmail || 'admin@cvb.com';
+        seed.sessionEpoch = 1;
+        if (!process.env.ADMIN_INITIAL_PASSWORD) {
+          console.warn(
+            '[db] ADMIN_INITIAL_PASSWORD ist nicht gesetzt — es gilt das Standardpasswort. Bitte sofort im Adminbereich ändern.'
+          );
+        }
+      }
+      await writeSnapshotToPostgres(seed);
+    }
+  })().catch((err) => {
+    _schemaReady = null;
+    throw err;
+  });
+  return _schemaReady;
+}
+
+async function writeSnapshotToPostgres(snapshot) {
+  const pool = getPool();
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    await client.query(
+      'TRUNCATE TABLE sections, faqs, requests, app_config, audit_log RESTART IDENTITY'
+    );
+
+    for (let idx = 0; idx < (snapshot.sections || []).length; idx++) {
+      const sec = snapshot.sections[idx];
+      const order = sec.order ?? idx + 1;
+      const normalized = { ...sec, order };
+      await client.query(
+        'INSERT INTO sections (id, sort_order, visible, data) VALUES ($1, $2, $3, $4::jsonb)',
+        [String(sec.id), order, sec.visible !== false, JSON.stringify(normalized)]
+      );
+    }
+
+    for (let idx = 0; idx < (snapshot.faqs || []).length; idx++) {
+      const faq = snapshot.faqs[idx];
+      await client.query(
+        'INSERT INTO faqs (id, sort_order, visible, question, answer) VALUES ($1, $2, $3, $4, $5)',
+        [
+          String(faq.id),
+          faq.sortOrder ?? idx + 1,
+          faq.visible !== false,
+          String(faq.question || ''),
+          String(faq.answer || ''),
+        ]
+      );
+    }
+
+    for (const req of snapshot.requests || []) {
+      await client.query(
+        'INSERT INTO requests (id, created_at, status, email, chosen_plan, vehicle_type, data) VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb)',
+        [
+          String(req.id),
+          String(req.createdAt || ''),
+          String(req.status || 'neu'),
+          String(req.email || ''),
+          String(req.chosenPlan || ''),
+          String(req.vehicleType || 'wohnmobil'),
+          JSON.stringify(req),
+        ]
+      );
+    }
+
+    const cfgEntries = [
+      ['insuranceConfig', snapshot.insuranceConfig || defaultInsuranceConfig],
+      ['generalSettings', snapshot.generalSettings || {}],
+      ['adminEmail', snapshot.adminEmail || process.env.ADMIN_INITIAL_EMAIL || 'admin@cvb.com'],
+      ['adminPasswordHash', snapshot.adminPasswordHash || ''],
+      ['sessionEpoch', Number(snapshot.sessionEpoch) || 1],
+      ['versionHistory', snapshot.versionHistory || {}],
+    ];
+    for (const [k, v] of cfgEntries) {
+      await client.query(
+        'INSERT INTO app_config (key, value) VALUES ($1, $2::jsonb)',
+        [k, JSON.stringify(v)]
+      );
+    }
+
+    const logs = Array.isArray(snapshot.auditLog)
+      ? [...snapshot.auditLog].slice(0, 200).reverse()
+      : [];
+    for (const entry of logs) {
+      await client.query(
+        'INSERT INTO audit_log (timestamp, action, details) VALUES ($1, $2, $3::jsonb)',
+        [
+          entry.timestamp || new Date().toISOString(),
+          String(entry.action || ''),
+          JSON.stringify(entry.details || {}),
+        ]
+      );
+    }
+
+    await client.query('COMMIT');
+  } catch (err) {
+    await client.query('ROLLBACK');
+    throw err;
+  } finally {
+    client.release();
+  }
+}
 
 export function hashPassword(password) {
   const salt = crypto.randomBytes(16).toString('hex');
@@ -115,7 +307,7 @@ export const defaultInsuranceConfig = {
 };
 
 export function createDefaultDatabase() {
-  const defaultPassword = process.env.ADMIN_INITIAL_PASSWORD || 'cvb-versicherung-2027';
+  const defaultPassword = process.env.ADMIN_INITIAL_PASSWORD || DEFAULT_ADMIN_PASSWORD;
 
   return {
     sections: [
@@ -125,9 +317,11 @@ export function createDefaultDatabase() {
         visible: true,
         order: 1,
         badge: 'CARAVAN-VERMIETER-BUND // SELBSTFAHRERVERMIETVERSICHERUNG',
-        title: 'Wohnmobil und Wohnwagen vermieten und versichern',
+        title: 'Wohnmobil und Wohnwagen vermieten',
+        accentWord: 'und versichern',
         subtitle:
-          'Spezialisierte Selbstfahrervermietversicherung für gewerbliche und ambitionierte Vermieter — bereits ab dem 1. Fahrzeug. Berechnen Sie jetzt Ihren Jahrestarif 2027.',
+          'Versicherungslösungen und Services für Vermieter und die, die es werden wollen.',
+        body: 'Beim Caravan-Vermieter-Bund handelt es sich um ein B2B Netzwerk für ambitionierte Wohnmobilvermieter.\nWir bieten professionelle Lösungen bereits ab dem 1. Wohnmobil oder Wohnwagen.\nFür Vermieter ab 10 Fahrzeugen haben wir eine Flottenlösung, die besonders attraktiv ist.',
         ctaText: 'Tarif jetzt berechnen',
         secondaryCtaText: 'Fragen & Beratung',
         image: '/images/luxury_camper_hero.jpg',
@@ -167,10 +361,20 @@ export function createDefaultDatabase() {
           'Drei abgestimmte Konzepte für unterschiedliche Anforderungen — vom bewährten Allrounder bis zum flexiblen Tarif für erfahrene Vermieter.',
       },
       {
+        id: 'comparison',
+        label: 'Paket-Vergleichstabelle',
+        visible: true,
+        order: 5,
+        badge: 'PREISE AB DEM 1. FAHRZEUG',
+        title: 'Für jeden das passende Paket',
+        subtitle:
+          'Maßgeschneiderte Lösungen für Deinen Bedarf: Transparente Konditionen ab dem 1. Fahrzeug mit verlässlichen Jahresbeiträgen.',
+      },
+      {
         id: 'trust',
         label: 'Vorteile & Vertrauen (CVB)',
         visible: true,
-        order: 5,
+        order: 6,
         badge: 'WARUM ÜBER DEN CVB VERSICHERN?',
         title: 'Ein Ansprechpartner, klare Regeln, speziell für Vermieter',
         subtitle:
@@ -197,10 +401,21 @@ export function createDefaultDatabase() {
         ],
       },
       {
+        id: 'app',
+        label: 'CVB Vermieter-App',
+        visible: true,
+        order: 7,
+        badge: 'MOBILE VERMIETER-APP',
+        title: 'Mehr erfahren in unserer',
+        accentWord: 'CVB Vermieter-APP',
+        subtitle:
+          'Wer mehr über den Caravan-Vermieter-Bund erfahren möchte, kann sich die CVB Vermieter-App auf sein Smartphone laden und hat als Kunde alle Informationen jederzeit griffbereit.',
+      },
+      {
         id: 'faq',
         label: 'Häufige Fragen (FAQ)',
         visible: true,
-        order: 6,
+        order: 8,
         badge: 'FAQ',
         title: 'Häufige Fragen zur Vermietversicherung',
         subtitle:
@@ -210,9 +425,10 @@ export function createDefaultDatabase() {
         id: 'contact',
         label: 'Kontakt & Persönliche Anfrage',
         visible: true,
-        order: 7,
+        order: 9,
         badge: 'KONTAKT',
         title: 'Fragen oder individuelles Fahrzeug außerhalb der Tabelle?',
+        accentWord: 'BERATUNG',
         subtitle:
           'Senden Sie uns direkt Ihre Anfrage — wir melden uns zeitnah persönlich bei Ihnen.',
       },
@@ -309,46 +525,268 @@ export function createDefaultDatabase() {
       tickerText:
         'OFFIZIELLE SELBSTFAHRERVERMIETVERSICHERUNG DES CARAVAN-VERMIETER-BUND (CVB) · TARIFE 2027 LIVE BERECHNEN · WOHNMOBIL & WOHNWAGEN AB DEM 1. FAHRZEUG · PERSÖNLICHE BERATUNG',
     },
+    adminEmail: process.env.ADMIN_INITIAL_EMAIL || 'admin@cvb.com',
     adminPasswordHash: hashPassword(defaultPassword),
     versionHistory: {},
     auditLog: [],
   };
 }
 
-export function getDb() {
-  if (!fs.existsSync(DATA_DIR)) {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
+export async function getDb() {
+  await ensureSchemaAndSeed();
+  const pool = getPool();
+
+  const [secRes, faqRes, reqRes, cfgRes, auditRes] = await Promise.all([
+    pool.query('SELECT data, sort_order, visible FROM sections ORDER BY sort_order ASC'),
+    pool.query('SELECT id, sort_order, visible, question, answer FROM faqs ORDER BY sort_order ASC'),
+    pool.query('SELECT data FROM requests ORDER BY created_ts DESC, created_at DESC'),
+    pool.query('SELECT key, value FROM app_config'),
+    pool.query('SELECT timestamp, action, details FROM audit_log ORDER BY id DESC LIMIT 200'),
+  ]);
+
+  const cfgMap = Object.fromEntries(cfgRes.rows.map((r) => [r.key, r.value]));
+
+  return {
+    sections: secRes.rows.map((r) => ({
+      ...r.data,
+      order: r.sort_order,
+      visible: Boolean(r.visible),
+    })),
+    insuranceConfig: cfgMap.insuranceConfig || defaultInsuranceConfig,
+    faqs: faqRes.rows.map((r) => ({
+      id: r.id,
+      question: r.question,
+      answer: r.answer,
+      sortOrder: r.sort_order,
+      visible: Boolean(r.visible),
+    })),
+    requests: reqRes.rows.map((r) => r.data),
+    generalSettings: cfgMap.generalSettings || {},
+    adminEmail:
+      typeof cfgMap.adminEmail === 'string' && cfgMap.adminEmail
+        ? cfgMap.adminEmail
+        : process.env.ADMIN_INITIAL_EMAIL || 'admin@cvb.com',
+    adminPasswordHash: typeof cfgMap.adminPasswordHash === 'string' ? cfgMap.adminPasswordHash : '',
+    versionHistory: cfgMap.versionHistory || {},
+    auditLog: auditRes.rows.map((r) => ({
+      timestamp: r.timestamp instanceof Date ? r.timestamp.toISOString() : String(r.timestamp),
+      action: r.action,
+      details: r.details || {},
+    })),
+  };
+}
+
+/* ------------------------------------------------------------------ *
+ * Targeted writes.
+ *
+ * Every mutation below touches only the rows it owns. Nothing reads the
+ * whole database, mutates it in memory and writes it back — that pattern
+ * made concurrent writes (two visitors submitting at the same moment, or
+ * a visitor submitting while the admin saves a price) silently drop rows.
+ * ------------------------------------------------------------------ */
+
+export async function insertRequest(request) {
+  await ensureSchemaAndSeed();
+  await getPool().query(
+    `INSERT INTO requests (id, created_at, status, email, chosen_plan, vehicle_type, data)
+     VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb)`,
+    [
+      String(request.id),
+      String(request.createdAt || ''),
+      String(request.status || 'neu'),
+      String(request.email || ''),
+      String(request.chosenPlan || ''),
+      String(request.vehicleType || 'wohnmobil'),
+      JSON.stringify(request),
+    ]
+  );
+  return request;
+}
+
+/**
+ * Patch a single request. Status and notes are updated inside the JSONB
+ * payload and in the indexed column in one statement, so a concurrent
+ * insert or another patch cannot be lost.
+ * @returns {object|null} the updated request, or null if the id is unknown
+ */
+export async function updateRequest(id, patch) {
+  await ensureSchemaAndSeed();
+  const params = [String(id)];
+  let dataExpr = 'data';
+  let statusAssign = '';
+
+  if (typeof patch.status === 'string') {
+    params.push(patch.status);
+    dataExpr = `jsonb_set(${dataExpr}, '{status}', to_jsonb($${params.length}::text), true)`;
+    statusAssign = `, status = $${params.length}`;
   }
-  if (!fs.existsSync(DB_FILE)) {
-    const initial = createDefaultDatabase();
-    fs.writeFileSync(DB_FILE, JSON.stringify(initial, null, 2), 'utf-8');
-    return initial;
+  if (typeof patch.notes === 'string') {
+    params.push(patch.notes);
+    dataExpr = `jsonb_set(${dataExpr}, '{notes}', to_jsonb($${params.length}::text), true)`;
   }
+
+  const { rows } = await getPool().query(
+    `UPDATE requests SET data = ${dataExpr}${statusAssign} WHERE id = $1 RETURNING data`,
+    params
+  );
+  return rows[0]?.data ?? null;
+}
+
+export async function deleteRequest(id) {
+  await ensureSchemaAndSeed();
+  const { rowCount } = await getPool().query('DELETE FROM requests WHERE id = $1', [
+    String(id),
+  ]);
+  return rowCount > 0;
+}
+
+/** Replace the section list (one logical document edited by the admin). */
+export async function replaceSections(sections) {
+  await ensureSchemaAndSeed();
+  const normalized = sections.map((sec, idx) => ({ ...sec, order: idx + 1 }));
+  const client = await getPool().connect();
   try {
-    const raw = fs.readFileSync(DB_FILE, 'utf-8');
-    return JSON.parse(raw);
-  } catch {
-    const fallback = createDefaultDatabase();
-    fs.writeFileSync(DB_FILE, JSON.stringify(fallback, null, 2), 'utf-8');
-    return fallback;
+    await client.query('BEGIN');
+    await client.query('DELETE FROM sections');
+    for (const sec of normalized) {
+      await client.query(
+        'INSERT INTO sections (id, sort_order, visible, data) VALUES ($1, $2, $3, $4::jsonb)',
+        [String(sec.id), sec.order, sec.visible !== false, JSON.stringify(sec)]
+      );
+    }
+    await client.query('COMMIT');
+  } catch (err) {
+    await client.query('ROLLBACK');
+    throw err;
+  } finally {
+    client.release();
   }
+  return normalized;
 }
 
-export function saveDb(db) {
-  if (!fs.existsSync(DATA_DIR)) {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
+export async function replaceFaqs(faqs) {
+  await ensureSchemaAndSeed();
+  const normalized = faqs.map((faq, idx) => ({ ...faq, sortOrder: idx + 1 }));
+  const client = await getPool().connect();
+  try {
+    await client.query('BEGIN');
+    await client.query('DELETE FROM faqs');
+    for (const faq of normalized) {
+      await client.query(
+        'INSERT INTO faqs (id, sort_order, visible, question, answer) VALUES ($1, $2, $3, $4, $5)',
+        [
+          String(faq.id),
+          faq.sortOrder,
+          faq.visible !== false,
+          String(faq.question || ''),
+          String(faq.answer || ''),
+        ]
+      );
+    }
+    await client.query('COMMIT');
+  } catch (err) {
+    await client.query('ROLLBACK');
+    throw err;
+  } finally {
+    client.release();
   }
-  fs.writeFileSync(DB_FILE, JSON.stringify(db, null, 2), 'utf-8');
+  return normalized;
 }
 
-export function recordAudit(db, action, details) {
-  db.auditLog.unshift({
-    timestamp: new Date().toISOString(),
-    action,
-    details,
-  });
-  if (db.auditLog.length > 200) {
-    db.auditLog = db.auditLog.slice(0, 200);
+export async function getAppConfig(key, fallback = null) {
+  await ensureSchemaAndSeed();
+  const { rows } = await getPool().query('SELECT value FROM app_config WHERE key = $1', [
+    key,
+  ]);
+  return rows.length > 0 ? rows[0].value : fallback;
+}
+
+export async function setAppConfig(key, value) {
+  await ensureSchemaAndSeed();
+  await getPool().query(
+    `INSERT INTO app_config (key, value) VALUES ($1, $2::jsonb)
+     ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`,
+    [key, JSON.stringify(value)]
+  );
+  return value;
+}
+
+/* ---- Admin session epoch (token revocation) ---- */
+
+let _epochCache = { value: null, readAt: 0 };
+const EPOCH_CACHE_MS = 10_000;
+
+/** Current session epoch; every token must carry this value to be accepted. */
+export async function getSessionEpoch() {
+  const now = Date.now();
+  if (_epochCache.value !== null && now - _epochCache.readAt < EPOCH_CACHE_MS) {
+    return _epochCache.value;
+  }
+  const stored = await getAppConfig('sessionEpoch', 0);
+  const value = Number(stored) || 0;
+  _epochCache = { value, readAt: now };
+  return value;
+}
+
+/** Invalidate all existing admin sessions and return the new epoch. */
+export async function bumpSessionEpoch() {
+  const next = (await getSessionEpoch()) + 1;
+  await setAppConfig('sessionEpoch', next);
+  _epochCache = { value: next, readAt: Date.now() };
+  return next;
+}
+
+/** Merge a patch into the stored generalSettings without a full-DB rewrite. */
+export async function mergeGeneralSettings(patch) {
+  await ensureSchemaAndSeed();
+  const { rows } = await getPool().query(
+    `INSERT INTO app_config (key, value) VALUES ('generalSettings', $1::jsonb)
+     ON CONFLICT (key) DO UPDATE SET value = app_config.value || EXCLUDED.value
+     RETURNING value`,
+    [JSON.stringify(patch)]
+  );
+  return rows[0].value;
+}
+
+export async function getDbStats() {
+  await ensureSchemaAndSeed();
+  const pool = getPool();
+  const [s, f, r, a] = await Promise.all([
+    pool.query('SELECT COUNT(*)::int AS cnt FROM sections'),
+    pool.query('SELECT COUNT(*)::int AS cnt FROM faqs'),
+    pool.query('SELECT COUNT(*)::int AS cnt FROM requests'),
+    pool.query('SELECT COUNT(*)::int AS cnt FROM audit_log'),
+  ]);
+  return {
+    engine: 'PostgreSQL (pg)',
+    file: 'PostgreSQL',
+    counts: {
+      sections: s.rows[0].cnt,
+      faqs: f.rows[0].cnt,
+      requests: r.rows[0].cnt,
+      auditLog: a.rows[0].cnt,
+    },
+  };
+}
+
+/**
+ * Append one audit entry and keep the log bounded. Fire-and-forget safe:
+ * a failing audit write must never fail the request it describes.
+ */
+export async function recordAudit(action, details = {}) {
+  try {
+    await ensureSchemaAndSeed();
+    await getPool().query(
+      'INSERT INTO audit_log (action, details) VALUES ($1, $2::jsonb)',
+      [String(action), JSON.stringify(details)]
+    );
+    await getPool().query(
+      `DELETE FROM audit_log WHERE id < (
+         SELECT MIN(id) FROM (SELECT id FROM audit_log ORDER BY id DESC LIMIT 200) keep
+       )`
+    );
+  } catch (err) {
+    console.error('[Audit]', err?.message || err);
   }
 }
 

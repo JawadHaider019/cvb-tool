@@ -1,11 +1,22 @@
 'use client';
 
 import React from 'react';
+import Image from 'next/image';
 import { ArrowRight } from 'lucide-react';
 import { motion, useMotionValue, useSpring, useTransform } from 'motion/react';
-import { Header } from './Header.jsx';
+import { scrollToAnchor } from '@/lib/scroll.js';
 
-export const HeroSection = ({ section }) => {
+const DEFAULT_TITLE = 'Wohnmobil und Wohnwagen vermieten';
+const DEFAULT_ACCENT = 'und versichern';
+const DEFAULT_LEAD =
+  'Versicherungslösungen und Services für Vermieter und die, die es werden wollen.';
+const DEFAULT_BODY = [
+  'Beim Caravan-Vermieter-Bund handelt es sich um ein B2B Netzwerk für ambitionierte Wohnmobilvermieter.',
+  'Wir bieten professionelle Lösungen bereits ab dem 1. Wohnmobil oder Wohnwagen.',
+  'Für Vermieter ab 10 Fahrzeugen haben wir eine Flottenlösung, die besonders attraktiv ist.',
+];
+
+export const HeroSection = ({ section, cvbWebsiteUrl }) => {
   const mouseX = useMotionValue(0);
   const mouseY = useMotionValue(0);
 
@@ -37,13 +48,20 @@ export const HeroSection = ({ section }) => {
     mouseY.set(0);
   };
 
-  const scrollTo = (id) => {
-    const el = document.getElementById(id);
-    if (el) {
-      const y = el.getBoundingClientRect().top + window.pageYOffset - 84;
-      window.scrollTo({ top: y, behavior: 'smooth' });
-    }
-  };
+  // Hero copy is editable in the admin panel; the constants above are only
+  // used while a field is still empty.
+  const title = section?.title?.trim() || DEFAULT_TITLE;
+  const accentWord =
+    section?.accentWord?.trim() || (section?.title?.trim() ? '' : DEFAULT_ACCENT);
+  const lead = section?.subtitle?.trim() || DEFAULT_LEAD;
+  const bodyParagraphs = section?.body?.trim()
+    ? section.body
+        .split('\n')
+        .map((line) => line.trim())
+        .filter(Boolean)
+    : DEFAULT_BODY;
+
+  const scrollTo = (id) => scrollToAnchor(id);
 
   return (
     <section
@@ -61,20 +79,20 @@ export const HeroSection = ({ section }) => {
         style={{ x: bgX, y: bgY, scale: 1.05 }}
         className="absolute inset-0 w-full h-full pointer-events-none will-change-transform z-0 overflow-hidden"
       >
-        <img
+        <Image
           src={section?.image || '/images/luxury_camper_hero.jpg'}
-          alt="Modernes Wohnmobil für die Selbstfahrervermietung"
-          className="w-full h-full object-cover object-[22%_center] md:object-[28%_center] lg:object-center"
+          alt={section?.imageAlt || 'Modernes Wohnmobil für die Selbstfahrervermietung'}
+          fill
+          priority
+          sizes="100vw"
+          className="object-cover object-[22%_center] md:object-[28%_center] lg:object-center"
         />
         {/* Dark Olive Lighter Overlay - lets the scenic background shine through vividly */}
         <div className="absolute inset-0 bg-gradient-to-r from-[#172002]/75 via-[#242E05]/50 via-55% to-[#172002]/15 md:to-transparent pointer-events-none" />
         <div className="absolute inset-0 bg-gradient-to-b from-[#172002]/45 via-transparent to-[#172002]/65 pointer-events-none" />
       </motion.div>
 
-      {/* 1. Integrated Navbar Sharing the Same Hero Container */}
-      <Header />
-
-      {/* 2. Hero Editorial Content */}
+      {/* Hero Editorial Content (the navbar is rendered at page level) */}
       <div className="relative z-10 max-w-[1400px] w-full mx-auto px-4 sm:px-8 lg:px-12 flex-1 flex flex-col justify-center py-12 sm:py-20 lg:py-24">
         <motion.div
           style={{ x: contentX, y: contentY }}
@@ -92,13 +110,11 @@ export const HeroSection = ({ section }) => {
             }}
             className="font-spartan font-black uppercase text-[34px] min-[400px]:text-[38px] sm:text-5xl lg:text-6xl xl:text-[72px] leading-[0.98] sm:leading-[0.96] tracking-[-0.025em] mb-6 text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.5)] break-words"
           >
-            <span className="block text-white">
-              Wohnmobil und Wohnwagen
-            </span>
+            <span className="block text-white">{title}</span>
+            {accentWord && (
             <span className="block text-[27px] min-[400px]:text-[30px] sm:text-4xl lg:text-5xl xl:text-6xl font-black mt-2 text-white leading-[1.05] break-words">
-              vermieten{' '}
               <span className="relative inline-block text-[#A09048]">
-                und versichern
+                {accentWord}
                 <svg
                   className="absolute left-0 -bottom-2 sm:-bottom-3 w-full h-2.5 sm:h-3.5 overflow-visible pointer-events-none"
                   viewBox="0 0 400 24"
@@ -116,9 +132,10 @@ export const HeroSection = ({ section }) => {
                 <span className="text-[#889028]">.</span>
               </span>
             </span>
+            )}
           </motion.h1>
 
-          {/* Editorial Content - 100% exact text */}
+          {/* Editorial content — all lines come from the admin panel */}
           <div className="space-y-3 max-w-2xl sm:max-w-3xl mb-8">
             <motion.p
               initial={{ opacity: 0, y: 20 }}
@@ -126,32 +143,23 @@ export const HeroSection = ({ section }) => {
               transition={{ duration: 0.8, delay: 0.25 }}
               className="text-base sm:text-lg text-[#F4F2E6]/90 font-normal leading-relaxed"
             >
-              Versicherungslösungen und Services für Vermieter und die, die es werden wollen.
+              {lead}
             </motion.p>
-            <motion.p
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.8, delay: 0.28 }}
-              className="text-base sm:text-lg text-[#F4F2E6]/90 font-normal leading-relaxed"
-            >
-              Beim Caravan-Vermieter-Bund handelt es sich um ein B2B Netzwerk für ambitionierte Wohnmobilvermieter.
-            </motion.p>
-            <motion.p
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.8, delay: 0.32 }}
-              className="text-sm sm:text-base text-white font-semibold leading-relaxed pt-1"
-            >
-              Wir bieten professionelle Lösungen bereits ab dem 1. Wohnmobil oder Wohnwagen.
-            </motion.p>
-            <motion.p
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.8, delay: 0.35 }}
-              className="text-sm sm:text-base text-white font-semibold leading-relaxed"
-            >
-              Für Vermieter ab 10 Fahrzeugen haben wir eine Flottenlösung, die besonders attraktiv ist.
-            </motion.p>
+            {bodyParagraphs.map((paragraph, idx) => (
+              <motion.p
+                key={idx}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.8, delay: 0.28 + idx * 0.035 }}
+                className={
+                  idx === 0
+                    ? 'text-base sm:text-lg text-[#F4F2E6]/90 font-normal leading-relaxed'
+                    : 'text-sm sm:text-base text-white font-semibold leading-relaxed'
+                }
+              >
+                {paragraph}
+              </motion.p>
+            ))}
           </div>
 
           {/* Action CTAs - 100% exact links */}
@@ -164,11 +172,7 @@ export const HeroSection = ({ section }) => {
             {/* Primary CTA: scrolls to the live price calculator (Project Brief, Phase 1) */}
             <button
               type="button"
-              onClick={() =>
-                document.getElementById('rechner')
-                  ? scrollTo('rechner')
-                  : scrollTo('versicherungen')
-              }
+              onClick={() => scrollToAnchor('rechner', 'versicherungen')}
               className="tech-cta-primary group animate-cta-pulse cursor-pointer shadow-xl hover:shadow-2xl basis-full sm:basis-auto justify-between whitespace-nowrap"
             >
               <span>{section?.ctaText || 'Tarif jetzt berechnen'}</span>
@@ -178,12 +182,12 @@ export const HeroSection = ({ section }) => {
             </button>
 
             <a
-              href="https://caravanvermieterbund.de/"
+              href={cvbWebsiteUrl || 'https://caravan-vermieter-bund.de'}
               target="_blank"
               rel="noopener noreferrer"
               className="tech-cta-ghost flex-1 sm:flex-none justify-center whitespace-nowrap cursor-pointer bg-white/10 hover:bg-white/20 text-white border border-[#A09048]/40 shadow-xs"
             >
-              <span>Mehr erfahren</span>
+              <span>{section?.secondaryCtaText || 'Mehr erfahren'}</span>
             </a>
 
             <button

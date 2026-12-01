@@ -7,7 +7,7 @@ function createTransporter() {
   const pass = process.env.SMTP_PASS;
   const port = parseInt(process.env.SMTP_PORT || '587', 10);
 
-  if (!host || !user) return null;
+  if (!host || !user || !pass) return null;
 
   return nodemailer.createTransport({
     host,
@@ -17,11 +17,50 @@ function createTransporter() {
   });
 }
 
+async function sendViaResend({ from, to, replyTo, subject, text }) {
+  const apiKey = process.env.RESEND_API_KEY;
+  if (!apiKey) return null;
+
+  const res = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      from: process.env.RESEND_FROM || from,
+      to: Array.isArray(to) ? to : [to],
+      ...(replyTo ? { reply_to: replyTo } : {}),
+      subject,
+      text,
+    }),
+  });
+
+  if (!res.ok) {
+    const errText = await res.text().catch(() => '');
+    throw new Error(`Resend HTTP ${res.status}: ${errText || res.statusText}`);
+  }
+  return res.json();
+}
+
+function getAdminRecipients(settings) {
+  const primary = (settings?.recipientEmail || '').trim();
+  const alert = (process.env.ALERT_EMAIL || '').trim();
+  const list = [];
+  if (primary) list.push(primary);
+  if (alert && alert.toLowerCase() !== primary.toLowerCase()) {
+    list.push(alert);
+  }
+  return list.length > 0 ? list : ['Versicherungsanfrage@caravan-vermieter-bund.de'];
+}
+
 export async function sendInsuranceEmails(request, settings) {
-  const transporter = createTransporter();
+  const useResend = Boolean(process.env.RESEND_API_KEY);
+  const transporter = useResend ? null : createTransporter();
   const senderAddress =
     process.env.SMTP_FROM || 'no-reply@selbstfahrervermietversicherung.online';
   const fromHeader = `"${settings.senderName || 'SelbstfahrerVermietversicherung.online'}" <${senderAddress}>`;
+  const recipients = getAdminRecipients(settings);
 
   const vehicleLabel =
     request.vehicleType === 'wohnmobil' ? 'Wohnmobil' : 'Wohnwagen';
@@ -77,9 +116,9 @@ export async function sendInsuranceEmails(request, settings) {
     `Caravan-Vermieter-Bund (CVB)`,
   ].join('\n');
 
-  if (!transporter) {
+  if (!useResend && !transporter) {
     console.log(
-      `[SMTP Simulation] E-Mail an ${settings.recipientEmail} | Betreff: ${adminSubject}`
+      `[SMTP Simulation] E-Mail an ${recipients.join(', ')} | Betreff: ${adminSubject}`
     );
     console.log(adminText);
     console.log(
@@ -89,34 +128,53 @@ export async function sendInsuranceEmails(request, settings) {
   }
 
   try {
-    await transporter.sendMail({
-      from: fromHeader,
-      to: settings.recipientEmail,
-      replyTo: request.email,
-      subject: adminSubject,
-      text: adminText,
-    });
+    if (useResend) {
+      await sendViaResend({
+        from: fromHeader,
+        to: recipients,
+        replyTo: request.email,
+        subject: adminSubject,
+        text: adminText,
+      });
 
-    await transporter.sendMail({
-      from: fromHeader,
-      to: request.email,
-      subject: visitorSubject,
-      text: visitorText,
-    });
+      await sendViaResend({
+        from: fromHeader,
+        to: request.email,
+        subject: visitorSubject,
+        text: visitorText,
+      });
+    } else {
+      await transporter.sendMail({
+        from: fromHeader,
+        to: recipients.join(', '),
+        replyTo: request.email,
+        subject: adminSubject,
+        text: adminText,
+      });
+
+      await transporter.sendMail({
+        from: fromHeader,
+        to: request.email,
+        subject: visitorSubject,
+        text: visitorText,
+      });
+    }
 
     return { success: true };
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Unbekannter E-Mail-Fehler';
-    console.error('[SMTP Error]', message);
+    console.error('[Email Error]', message);
     return { success: false, error: message };
   }
 }
 
 export async function sendContactEmail(payload, settings) {
-  const transporter = createTransporter();
+  const useResend = Boolean(process.env.RESEND_API_KEY);
+  const transporter = useResend ? null : createTransporter();
   const senderAddress =
     process.env.SMTP_FROM || 'no-reply@selbstfahrervermietversicherung.online';
   const fromHeader = `"${settings.senderName || 'SelbstfahrerVermietversicherung.online'}" <${senderAddress}>`;
+  const recipients = getAdminRecipients(settings);
 
   const subject = `Neue Kontaktanfrage von ${payload.name}`;
   const text = [
@@ -130,23 +188,34 @@ export async function sendContactEmail(payload, settings) {
     payload.nachricht,
   ].join('\n');
 
-  if (!transporter) {
-    console.log(`[SMTP Simulation] Kontakt-E-Mail an ${settings.recipientEmail}`);
+  if (!useResend && !transporter) {
+    console.log(`[SMTP Simulation] Kontakt-E-Mail an ${recipients.join(', ')}`);
     console.log(text);
     return { success: true };
   }
 
   try {
-    await transporter.sendMail({
-      from: fromHeader,
-      to: settings.recipientEmail,
-      replyTo: payload.email,
-      subject,
-      text,
-    });
+    if (useResend) {
+      await sendViaResend({
+        from: fromHeader,
+        to: recipients,
+        replyTo: payload.email,
+        subject,
+        text,
+      });
+    } else {
+      await transporter.sendMail({
+        from: fromHeader,
+        to: recipients.join(', '),
+        replyTo: payload.email,
+        subject,
+        text,
+      });
+    }
     return { success: true };
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Unbekannter E-Mail-Fehler';
+    console.error('[Email Error]', message);
     return { success: false, error: message };
   }
 }
