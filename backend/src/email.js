@@ -224,6 +224,23 @@ export async function sendContactEmail(payload, settings) {
     payload.nachricht,
   ].join('\n');
 
+  const visitorSubject = `Ihre Nachricht an ${settings.senderName || 'SelbstfahrerVermietversicherung.online'}`;
+  const visitorText = [
+    `Guten Tag ${payload.name},`,
+    ``,
+    `vielen Dank für Ihre Nachricht an SelbstfahrerVermietversicherung.online.`,
+    `Wir haben Ihre Anfrage erhalten und melden uns kurzfristig persönlich bei Ihnen.`,
+    ``,
+    `Ihre Nachricht:`,
+    payload.nachricht,
+    ``,
+    `Bei Rückfragen erreichen Sie uns jederzeit unter ${settings.contactEmail} oder ${settings.contactPhone}.`,
+    ``,
+    `Mit freundlichen Grüßen`,
+    `Ihr Team von SelbstfahrerVermietversicherung.online`,
+    `Caravan-Vermieter-Bund (CVB)`,
+  ].join('\n');
+
   if (!useResend && !transporter) {
     if (isProduction()) {
       console.error(
@@ -238,6 +255,9 @@ export async function sendContactEmail(payload, settings) {
     }
     console.log(`[SMTP Simulation] Kontakt-E-Mail an ${recipients.join(', ')}`);
     console.log(text);
+    console.log(
+      `[SMTP Simulation] Bestätigung an ${payload.email} | Betreff: ${visitorSubject}`
+    );
     return { success: true };
   }
 
@@ -259,6 +279,38 @@ export async function sendContactEmail(payload, settings) {
         text,
       });
     }
+
+    // The visitor confirmation is secondary: the enquiry has already reached
+    // the team, so a failure here is logged but must not report the contact
+    // form as failed to the visitor.
+    try {
+      if (useResend) {
+        await sendViaResend({
+          from: fromHeader,
+          to: payload.email,
+          subject: visitorSubject,
+          text: visitorText,
+        });
+      } else {
+        await transporter.sendMail({
+          from: fromHeader,
+          to: payload.email,
+          subject: visitorSubject,
+          text: visitorText,
+        });
+      }
+      console.log(
+        `[Email] Kontaktanfrage an ${recipients.join(', ')} und Bestätigung an ${payload.email} versendet.`
+      );
+    } catch (confirmErr) {
+      const confirmMessage =
+        confirmErr instanceof Error ? confirmErr.message : 'Unbekannter E-Mail-Fehler';
+      console.error(
+        `[Email Error] Kontaktanfrage an ${recipients.join(', ')} wurde versendet, ` +
+          `aber die Bestätigung an ${payload.email} schlug fehl: ${confirmMessage}`
+      );
+    }
+
     return { success: true };
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Unbekannter E-Mail-Fehler';
