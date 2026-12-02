@@ -600,30 +600,45 @@ app.get('/api/admin/requests/export', requireAdmin, asyncHandler(async (_req, re
     'Nachricht',
     'Interne Notizen',
   ];
-  const rows = db.requests.map((r) => [
-    r.id,
-    r.createdAt,
-    r.status,
-    r.chosenPlan,
-    r.calculatedPrice !== null ? r.calculatedPrice : r.priceStatusText || '',
-    r.name,
-    r.firma || '',
-    r.email,
-    r.telefon || '',
-    r.vehicleType,
-    r.kaufpreis,
-    r.roundedValue,
-    r.baujahr,
-    r.vehicleAge,
-    r.sonderzubehoer || '',
-    r.nachricht || '',
-    r.notes || '',
-  ]);
-  // A value a visitor typed must never be read as a formula by Excel/Calc.
+  const rows = [...db.requests]
+    .sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || '')))
+    .map((r) => [
+      r.id,
+      r.createdAt,
+      r.status,
+      r.chosenPlan,
+      r.calculatedPrice !== null ? r.calculatedPrice : r.priceStatusText || '',
+      r.name,
+      r.firma || '',
+      r.email,
+      r.telefon || '',
+      r.vehicleType,
+      r.kaufpreis,
+      r.roundedValue,
+      r.baujahr,
+      r.vehicleAge,
+      r.sonderzubehoer || '',
+      r.nachricht || '',
+      r.notes || '',
+    ]);
   const csvCell = (value) => {
-    const text = String(value ?? '');
-    const escaped = /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
-    return `"${escaped.replace(/"/g, '""')}"`;
+    if (value === null || value === undefined) return '""';
+    // German Excel expects a decimal comma; 2383.82 -> 2383,82.
+    let text =
+      typeof value === 'number' && Number.isFinite(value)
+        ? String(value).replace('.', ',')
+        : String(value);
+    // A line break inside a quoted field splits the record for many readers,
+    // which corrupted every row after a multi-line accessories entry.
+    text = text.replace(/\r\n|\r|\n/g, ' ').trim();
+    // A value a visitor typed must never be read as a formula by Excel/Calc,
+    // but a phone number such as "+49 172 ..." is not a formula: prefixing it
+    // leaves a visible apostrophe in the cell, because the escape only applies
+    // to typed input, not to CSV import.
+    if (/^=/.test(text) || (/^[+\-@\t]/.test(text) && /[(|!]/.test(text))) {
+      text = `'${text}`;
+    }
+    return `"${text.replace(/"/g, '""')}"`;
   };
   const csv =
     '\uFEFF' + [headers, ...rows].map((row) => row.map(csvCell).join(';')).join('\r\n');
