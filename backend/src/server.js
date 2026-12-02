@@ -39,7 +39,7 @@ import {
   verifySessionToken,
   ADMIN_COOKIE_NAME,
 } from './auth.js';
-import { sendInsuranceEmails, sendContactEmail } from './email.js';
+import { sendInsuranceEmails, sendContactEmail, getEmailMode } from './email.js';
 
 dotenv.config();
 
@@ -170,6 +170,9 @@ app.get('/api/health', asyncHandler(async (_req, res) => {
     status: 'ok',
     service: 'selbstfahrervermietversicherung-backend',
     database: dbStats.engine,
+    // 'resend' | 'smtp' | 'simulation'. 'simulation' means this process has no
+    // mail credentials and will NOT deliver any form submission.
+    emailMode: getEmailMode(),
     timestamp: new Date().toISOString(),
   });
 }));
@@ -726,4 +729,21 @@ app.use((err, _req, res, _next) => {
 
 app.listen(PORT, () => {
   console.log(`Backend running on http://localhost:${PORT}`);
+
+  const emailMode = getEmailMode();
+  if (emailMode === 'resend') {
+    console.log(
+      `[Email] Modus: Resend | Absender: ${process.env.RESEND_FROM || '(RESEND_FROM fehlt!)'}` +
+        ` | Zusatzempfänger ALERT_EMAIL: ${process.env.ALERT_EMAIL || '(nicht gesetzt)'}`
+    );
+  } else if (emailMode === 'smtp') {
+    console.log(
+      `[Email] Modus: SMTP über ${process.env.SMTP_HOST} | Absender: ${process.env.SMTP_FROM || '(SMTP_FROM fehlt)'}`
+    );
+  } else {
+    console.warn(
+      '[Email] Modus: SIMULATION - RESEND_API_KEY und SMTP-Zugangsdaten fehlen. ' +
+        'Formulare werden gespeichert, aber keine E-Mails versendet.'
+    );
+  }
 });

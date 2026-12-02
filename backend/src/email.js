@@ -17,9 +17,29 @@ function createTransporter() {
   });
 }
 
+export function getEmailMode() {
+  if (process.env.RESEND_API_KEY) return 'resend';
+  if (process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS) {
+    return 'smtp';
+  }
+  return 'simulation';
+}
+
+// Read lazily: dotenv.config() in server.js runs after this module is imported.
+function isProduction() {
+  return process.env.NODE_ENV === 'production';
+}
+
 async function sendViaResend({ from, to, replyTo, subject, text }) {
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) return null;
+
+  if (!process.env.RESEND_FROM) {
+    console.warn(
+      `[Email] RESEND_FROM ist nicht gesetzt - es wird ${from} verwendet. ` +
+        'Resend lehnt Absender auf nicht verifizierten Domains ab (HTTP 403).'
+    );
+  }
 
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
@@ -117,6 +137,17 @@ export async function sendInsuranceEmails(request, settings) {
   ].join('\n');
 
   if (!useResend && !transporter) {
+    if (isProduction()) {
+      console.error(
+        '[Email Error] Kein E-Mail-Versand konfiguriert: weder RESEND_API_KEY noch ' +
+          'SMTP_HOST/SMTP_USER/SMTP_PASS sind in dieser Umgebung gesetzt. ' +
+          `Anfrage ${request.id} wurde gespeichert, aber NICHT per E-Mail versendet.`
+      );
+      return {
+        success: false,
+        error: 'E-Mail-Versand nicht konfiguriert (RESEND_API_KEY bzw. SMTP fehlt).',
+      };
+    }
     console.log(
       `[SMTP Simulation] E-Mail an ${recipients.join(', ')} | Betreff: ${adminSubject}`
     );
@@ -143,6 +174,11 @@ export async function sendInsuranceEmails(request, settings) {
         subject: visitorSubject,
         text: visitorText,
       });
+
+      console.log(
+        `[Email] Resend akzeptiert: Anfrage ${request.id} an ${recipients.join(', ')} ` +
+          `und Bestätigung an ${request.email}.`
+      );
     } else {
       await transporter.sendMail({
         from: fromHeader,
@@ -189,6 +225,17 @@ export async function sendContactEmail(payload, settings) {
   ].join('\n');
 
   if (!useResend && !transporter) {
+    if (isProduction()) {
+      console.error(
+        '[Email Error] Kein E-Mail-Versand konfiguriert: weder RESEND_API_KEY noch ' +
+          'SMTP_HOST/SMTP_USER/SMTP_PASS sind in dieser Umgebung gesetzt. ' +
+          'Kontaktanfrage wurde NICHT versendet.'
+      );
+      return {
+        success: false,
+        error: 'E-Mail-Versand nicht konfiguriert (RESEND_API_KEY bzw. SMTP fehlt).',
+      };
+    }
     console.log(`[SMTP Simulation] Kontakt-E-Mail an ${recipients.join(', ')}`);
     console.log(text);
     return { success: true };
