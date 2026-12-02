@@ -88,9 +88,12 @@ async function main() {
 
   let rows;
   try {
-    // created_ts is the sortable timestamp; created_at is the display string.
+    // Order by created_at, the submission time shown in the admin panel.
+    // created_ts records when the row was written, which differs for requests
+    // that were imported or re-entered later, so it is not the chronology
+    // anyone reading this export expects.
     const res = await client.query(
-      'SELECT data FROM requests ORDER BY created_ts ASC NULLS LAST, created_at ASC'
+      'SELECT data FROM requests ORDER BY created_at ASC, created_ts ASC NULLS LAST'
     );
     rows = res.rows.map((r) => (typeof r.data === 'string' ? JSON.parse(r.data) : r.data));
   } finally {
