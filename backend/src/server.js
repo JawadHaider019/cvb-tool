@@ -599,6 +599,8 @@ app.get('/api/admin/requests/export', requireAdmin, asyncHandler(async (_req, re
     'Sonderzubehör',
     'Nachricht',
     'Interne Notizen',
+    'E-Mail versendet',
+    'E-Mail-Fehler',
   ];
   const rows = [...db.requests]
     .sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || '')))
@@ -620,6 +622,10 @@ app.get('/api/admin/requests/export', requireAdmin, asyncHandler(async (_req, re
       r.sonderzubehoer || '',
       r.nachricht || '',
       r.notes || '',
+      // Undefined means the request predates email tracking, which is not the
+      // same as a confirmed failure, so it is reported separately.
+      r.emailSent === true ? 'ja' : r.emailSent === false ? 'NEIN' : 'unbekannt',
+      r.emailError || '',
     ]);
   const csvCell = (value) => {
     if (value === null || value === undefined) return '""';
