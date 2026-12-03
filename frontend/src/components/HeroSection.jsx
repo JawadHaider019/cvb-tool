@@ -92,8 +92,13 @@ export const HeroSection = ({ section, cvbWebsiteUrl }) => {
         <div className="absolute inset-0 bg-gradient-to-b from-[#172002]/45 via-transparent to-[#172002]/65 pointer-events-none" />
       </motion.div>
 
-      {/* Hero Editorial Content (the navbar is rendered at page level) */}
-      <div className="relative z-10 max-w-[1400px] w-full mx-auto px-4 sm:px-8 lg:px-12 flex-1 flex flex-col justify-center py-12 sm:py-20 lg:py-24">
+      {/* Hero Editorial Content (the navbar is rendered at page level).
+          The header is fixed and transparent over this section, so the top
+          padding has to clear it: page.jsx uses pt-[84px] as the spacer when
+          the hero does not lead the page. py-12 (48px) was less than that, so
+          on phones, where the copy is tall enough to fill the section and stop
+          justify-center from pushing it down, the headline ran under the logo. */}
+      <div className="relative z-10 max-w-[1400px] w-full mx-auto px-4 sm:px-8 lg:px-12 flex-1 flex flex-col justify-center pt-24 pb-12 sm:pt-28 sm:pb-20 lg:py-24">
         <motion.div
           style={{ x: contentX, y: contentY }}
           className="max-w-3xl xl:max-w-4xl will-change-transform"
