@@ -4,6 +4,8 @@ const BACKEND_URL = (
   'http://127.0.0.1:5000'
 ).replace(/\/+$/, '');
 
+const IS_PROD = process.env.NODE_ENV === 'production';
+
 const SECURITY_HEADERS = [
   { key: 'X-Content-Type-Options', value: 'nosniff' },
   { key: 'X-Frame-Options', value: 'DENY' },
@@ -14,18 +16,20 @@ const SECURITY_HEADERS = [
     value: [
       "default-src 'self'",
       // Next.js ships its hydration bootstrap inline.
-      "script-src 'self' 'unsafe-inline'",
+      // React needs eval() in development; production never gets it.
+      `script-src 'self' 'unsafe-inline'${IS_PROD ? '' : " 'unsafe-eval'"}`,
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: blob:",
       "font-src 'self' data:",
-      "connect-src 'self'",
+      // The dev server pushes hot updates over a websocket.
+      `connect-src 'self'${IS_PROD ? '' : ' ws: wss:'}`,
       "form-action 'self'",
       "base-uri 'self'",
       "frame-ancestors 'none'",
       'upgrade-insecure-requests',
     ].join('; '),
   },
-  ...(process.env.NODE_ENV === 'production'
+  ...(IS_PROD
     ? [{ key: 'Strict-Transport-Security', value: 'max-age=31536000; includeSubDomains' }]
     : []),
 ];
