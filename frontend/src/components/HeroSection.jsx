@@ -117,7 +117,7 @@ export const HeroSection = ({ section, cvbWebsiteUrl }) => {
           >
             <span className="block text-white">{title}</span>
             {accentWord && (
-            <span className="block text-[27px] min-[400px]:text-[30px] sm:text-4xl lg:text-5xl xl:text-6xl font-black mt-2 text-white leading-[1.05] break-words">
+            <span className="block font-black mt-2 text-white leading-[1.05] break-words">
               <span className="relative inline-block text-[#A09048]">
                 {accentWord}
                 <svg
