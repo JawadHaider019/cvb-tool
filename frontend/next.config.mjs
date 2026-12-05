@@ -40,6 +40,11 @@ const nextConfig = {
   images: {
     // Served through the built-in optimizer (sharp): resized, AVIF/WebP.
     formats: ['image/avif', 'image/webp'],
+    // The source photos here are no wider than about 1400px, so the default
+    // 2048 and 3840 candidates would be upscales of the same file under a
+    // different URL. The preload scanner and the img element could then pick
+    // different candidates and the preloaded copy was downloaded for nothing.
+    deviceSizes: [640, 750, 828, 1080, 1200, 1920],
   },
   async headers() {
     return [{ source: '/:path*', headers: SECURITY_HEADERS }];

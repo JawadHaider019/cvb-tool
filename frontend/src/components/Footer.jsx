@@ -49,52 +49,6 @@ export const Footer = ({ settings }) => {
             <p className="text-xs sm:text-sm text-[#F4F2E6]/80 leading-relaxed max-w-sm">
               Spezialisierte Selbstfahrervermietversicherung für Wohnmobile und Wohnwagen über den Caravan-Vermieter-Bund (CVB). Verlässlicher Schutz ab dem 1. Fahrzeug.
             </p>
-
-            {/* App Store & Google Play Badges */}
-            <div className="space-y-2 pt-1">
-              <span className="block text-[11px] font-spartan font-bold uppercase tracking-wider text-[#A09048]">
-                CVB Vermieter-APP herunterladen
-              </span>
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-                <a
-                  href="https://apps.apple.com/de/app/cvb-vermieter-app/id6745691091"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center justify-center gap-2.5 py-2 px-3.5 rounded-xl bg-black/70 hover:bg-black text-white transition-all border border-white/15 hover:border-[#A09048]/60 shadow-sm group cursor-pointer"
-                >
-                  <svg className="w-5 h-5 fill-current shrink-0 text-white" viewBox="0 0 24 24">
-                    <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.37c.62-.75 1.04-1.8 0.92-2.85-.9.04-1.99.6-2.63 1.35-.57.65-1.06 1.71-.93 2.73 1.01.08 2.03-.49 2.64-1.23z"/>
-                  </svg>
-                  <div className="text-left">
-                    <span className="block text-[8px] uppercase tracking-wider text-neutral-300 leading-none">
-                      Laden im
-                    </span>
-                    <span className="block text-xs font-semibold tracking-tight text-white leading-tight">
-                      App Store
-                    </span>
-                  </div>
-                </a>
-
-                <a
-                  href="https://play.google.com/store/apps/details?id=de.einfach.cvbvermieterapp.production"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center justify-center gap-2.5 py-2 px-3.5 rounded-xl bg-black/70 hover:bg-black text-white transition-all border border-white/15 hover:border-[#A09048]/60 shadow-sm group cursor-pointer"
-                >
-                  <svg className="w-5 h-5 fill-current shrink-0 text-white" viewBox="0 0 24 24">
-                    <path d="M3.609 1.814L13.793 12 3.61 22.186a1.987 1.987 0 0 1-.61-1.464V3.278c0-.573.228-1.096.609-1.464zm11.237 11.238l2.617 2.618-12.062 6.941 9.445-9.559zm0-2.104L5.4 1.39l12.063 6.94-2.617 2.618zm1.097 1.052l3.65 2.102c.988.568.988 1.492 0 2.061l-3.65 2.102-2.434-2.434 2.434-1.831z"/>
-                  </svg>
-                  <div className="text-left">
-                    <span className="block text-[8px] uppercase tracking-wider text-neutral-300 leading-none">
-                      JETZT BEI
-                    </span>
-                    <span className="block text-xs font-semibold tracking-tight text-white leading-tight">
-                      Google Play
-                    </span>
-                  </div>
-                </a>
-              </div>
-            </div>
           </div>
 
           {/* Column 2: Der CVB */}
@@ -250,11 +204,69 @@ export const Footer = ({ settings }) => {
           </div>
         </div>
 
-        {/* Bottom Bar */}
-        <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#F4F2E6]/70">
-          <p>© 2026 Caravan Vermieter Bund</p>
+        {/* App Download (Left) & Developer + Utility Links (Right) Row */}
+        <div className="py-6 border-t border-white/10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+          <div className="space-y-2">
+            <span className="block text-[11px] font-spartan font-bold uppercase tracking-wider text-[#A09048]">
+              CVB Vermieter-APP herunterladen
+            </span>
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+              <a
+                href="https://apps.apple.com/de/app/cvb-vermieter-app/id6745691091"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center justify-center gap-2.5 py-2 px-3.5 rounded-xl bg-black/70 hover:bg-black text-white transition-all border border-white/15 hover:border-[#A09048]/60 shadow-sm group cursor-pointer"
+              >
+                <svg className="w-5 h-5 fill-current shrink-0 text-white" viewBox="0 0 24 24">
+                  <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.37c.62-.75 1.04-1.8 0.92-2.85-.9.04-1.99.6-2.63 1.35-.57.65-1.06 1.71-.93 2.73 1.01.08 2.03-.49 2.64-1.23z" />
+                </svg>
+                <div className="text-left">
+                  <span className="block text-[8px] uppercase tracking-wider text-neutral-300 leading-none">
+                    Laden im
+                  </span>
+                  <span className="block text-xs font-semibold tracking-tight text-white leading-tight">
+                    App Store
+                  </span>
+                </div>
+              </a>
 
-          <div className="flex items-center gap-6">
+              <a
+                href="https://play.google.com/store/apps/details?id=de.einfach.cvbvermieterapp.production"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center justify-center gap-2.5 py-2 px-3.5 rounded-xl bg-black/70 hover:bg-black text-white transition-all border border-white/15 hover:border-[#A09048]/60 shadow-sm group cursor-pointer"
+              >
+                <svg className="w-5 h-5 fill-current shrink-0 text-white" viewBox="0 0 24 24">
+                  <path d="M3.609 1.814L13.793 12 3.61 22.186a1.987 1.987 0 0 1-.61-1.464V3.278c0-.573.228-1.096.609-1.464zm11.237 11.238l2.617 2.618-12.062 6.941 9.445-9.559zm0-2.104L5.4 1.39l12.063 6.94-2.617 2.618zm1.097 1.052l3.65 2.102c.988.568.988 1.492 0 2.061l-3.65 2.102-2.434-2.434 2.434-1.831z" />
+                </svg>
+                <div className="text-left">
+                  <span className="block text-[8px] uppercase tracking-wider text-neutral-300 leading-none">
+                    JETZT BEI
+                  </span>
+                  <span className="block text-xs font-semibold tracking-tight text-white leading-tight">
+                    Google Play
+                  </span>
+                </div>
+              </a>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-4 sm:gap-6 text-xs text-[#F4F2E6]/85">
+            <p>© 2026 Caravan Vermieter Bund</p>
+
+            <span className="text-[#F4F2E6]/35 hidden sm:inline">|</span>
+            <p>
+              Entwickelt von&nbsp;
+              <a
+                href="https://webmavien.com"
+                target="_blank"
+                rel="noopener"
+                className="text-[#A09048] hover:text-white font-semibold underline underline-offset-4 transition-colors"
+              >
+                Web Mavien
+              </a>
+            </p>
+            <span className="text-[#F4F2E6]/35 hidden sm:inline">|</span>
             <button
               type="button"
               onClick={() => setCookieOpen(true)}
@@ -262,12 +274,11 @@ export const Footer = ({ settings }) => {
             >
               Cookie Einstellungen
             </button>
-            <span className="text-[#F4F2E6]/40 hidden sm:inline">|</span>
-            <span className="text-[#F4F2E6]/60 hidden sm:inline">
-              SelbstfahrerVermietversicherung.online
-            </span>
           </div>
         </div>
+
+        {/* Bottom Copyright Bar */}
+
       </div>
 
       {cookieOpen && (

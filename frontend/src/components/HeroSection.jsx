@@ -83,7 +83,9 @@ export const HeroSection = ({ section, cvbWebsiteUrl }) => {
           src={section?.image || '/images/luxury_camper_hero.jpg'}
           alt={section?.imageAlt || 'Modernes Wohnmobil für die Selbstfahrervermietung'}
           fill
-          priority
+          loading="eager"
+          fetchPriority="high"
+          unoptimized
           sizes="100vw"
           className="object-cover object-[22%_center] md:object-[28%_center] lg:object-center"
         />

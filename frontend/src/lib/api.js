@@ -87,12 +87,12 @@ export async function fetchPublicContent() {
       cache: 'no-store',
     });
     if (!res.ok) {
-      console.error(`[content] Backend antwortete mit HTTP ${res.status}.`);
+      console.warn(`[content] Backend antwortete mit HTTP ${res.status}.`);
       return FALLBACK_CONTENT;
     }
     return normalizeContent(await res.json());
   } catch (err) {
-    console.error('[content] Backend nicht erreichbar:', err?.message || err);
+    console.warn('[content] Backend nicht erreichbar:', err?.message || err);
     return FALLBACK_CONTENT;
   }
 }
