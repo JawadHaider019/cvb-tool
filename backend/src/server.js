@@ -197,6 +197,25 @@ app.get('/api/content', asyncHandler(async (_req, res) => {
 }));
 
 // 3. Submit Insurance Request
+// Bots submit a form the instant it loads, so anything that arrives within
+// three seconds of the form opening is refused. The browser measures that span
+// on its own clock and sends it as formElapsedMs: the old check subtracted the
+// visitor's clock from ours, so a computer running even a minute ahead produced
+// a negative span and could never send the form at all.
+function submittedTooFast(body) {
+  const measured = Number(body?.formElapsedMs);
+  if (Number.isFinite(measured) && measured >= 0) {
+    return measured < 3000;
+  }
+  // Older cached pages only send the absolute timestamp. Trust it only when it
+  // lies in our own past; a clock ahead of ours tells us nothing.
+  const openedAt = Number(body?.formOpenedAt);
+  if (!openedAt || !Number.isFinite(openedAt)) return false;
+  const span = Date.now() - openedAt;
+  if (span < 0) return false;
+  return span < 3000;
+}
+
 app.post('/api/requests', asyncHandler(async (req, res) => {
   const clientIp =
     req.headers['x-forwarded-for']?.toString().split(',')[0].trim() ||
@@ -204,7 +223,6 @@ app.post('/api/requests', asyncHandler(async (req, res) => {
     'unknown';
   const {
     honeypot,
-    formOpenedAt,
     name,
     firma,
     email,
@@ -223,7 +241,7 @@ app.post('/api/requests', asyncHandler(async (req, res) => {
     return res.json({ success: true, message: 'Anfrage übermittelt' });
   }
 
-  if (formOpenedAt && Date.now() - Number(formOpenedAt) < 3000) {
+  if (submittedTooFast(req.body)) {
     return res.status(400).json({
       success: false,
       error:
@@ -369,14 +387,14 @@ app.post('/api/contact', asyncHandler(async (req, res) => {
     req.headers['x-forwarded-for']?.toString().split(',')[0].trim() ||
     req.socket.remoteAddress ||
     'unknown';
-  const { honeypot, formOpenedAt, name, email, telefon, nachricht, privacyConsent } =
+  const { honeypot, name, email, telefon, nachricht, privacyConsent } =
     req.body || {};
 
   if (honeypot && typeof honeypot === 'string' && honeypot.trim() !== '') {
     return res.json({ success: true, message: 'Nachricht gesendet' });
   }
 
-  if (formOpenedAt && Date.now() - Number(formOpenedAt) < 3000) {
+  if (submittedTooFast(req.body)) {
     return res
       .status(400)
       .json({ success: false, error: 'Sicherheitsprüfung: Bitte warten Sie einen Moment.' });

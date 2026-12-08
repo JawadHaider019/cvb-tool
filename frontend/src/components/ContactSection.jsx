@@ -47,6 +47,7 @@ export const ContactSection = ({
         body: JSON.stringify({
           honeypot,
           formOpenedAt,
+          formElapsedMs: Date.now() - formOpenedAt,
           name,
           email,
           telefon,

@@ -68,6 +68,7 @@ export const RequestModal = ({
         body: JSON.stringify({
           honeypot,
           formOpenedAt,
+          formElapsedMs: Date.now() - formOpenedAt,
           name,
           firma,
           email,

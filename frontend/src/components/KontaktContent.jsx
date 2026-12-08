@@ -37,6 +37,7 @@ export const KontaktContent = ({ settings }) => {
         body: JSON.stringify({
           honeypot,
           formOpenedAt,
+          formElapsedMs: Date.now() - formOpenedAt,
           name: formData.name,
           email: formData.email,
           telefon: formData.phone,
