@@ -8,7 +8,7 @@ export const defaultInsuranceConfig = {
     deductibleTK: 1500,
     wohnmobil: {
       steps: [
-        { maxV: 59000, price: 2992.8 },
+        { maxV: 59000, price: 2993.09 },
         { maxV: 84000, price: 3291.54 },
         { maxV: 101000, price: 3591.42 },
       ],

@@ -32,7 +32,7 @@ console.log('=== 2. Section 8 Check Values: WOHNMOBIL <= 10 years ===');
 // 45,000: Flex 2,207.65 / Plus 2,992.80 / Premium 3,250.00 -> Flex
 {
   const r = getPlan('wohnmobil', 45000, 2024);
-  assert.equal(r.plans[0].price, 2992.80);
+  assert.equal(r.plans[0].price, 2993.09);
   assert.equal(r.plans[1].price, 3250.00);
   assert.equal(r.plans[2].price, 2207.65);
   assert.equal(getRecommendedId(r), 'cvb_flex');
@@ -117,7 +117,7 @@ console.log('=== 3. Section 8 Check Values: WOHNMOBIL > 10 years ===');
   assert.equal(r.plans[2].isLiabilityOnly, true);
   assert.equal(r.plans[2].specialNote, 'Nur Haftpflicht');
   assert.equal(r.plans[2].price, 1326.77);
-  assert.equal(r.plans[0].price, 2992.80);
+  assert.equal(r.plans[0].price, 2993.09);
   assert.equal(r.plans[1].price, 3250.00);
   assert.equal(getRecommendedId(r), 'cvb_plus');
 }

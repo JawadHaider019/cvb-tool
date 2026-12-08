@@ -37,7 +37,7 @@ console.log('\n[User 01 - Kevin B.] Compact Wohnmobil 45.000 € (below 50k min)
 {
   const r = calc('wohnmobil', 45000, 2025);
   assert.equal(r.roundedValue, 45000);
-  assert.equal(r.plans[0].price, 2992.80);
+  assert.equal(r.plans[0].price, 2993.09);
   assert.equal(r.plans[1].price, 3250.00);
   assert.equal(r.plans[2].price, 2207.65);
   assert.equal(recId(r), 'cvb_flex');
@@ -48,7 +48,7 @@ console.log('\n[User 01 - Kevin B.] Compact Wohnmobil 45.000 € (below 50k min)
 console.log('[User 02 - Julia R.] Wohnmobil 59.000 € vs 59.001 € -> 60.000 €...');
 {
   const r59 = calc('wohnmobil', 59000, 2024);
-  assert.equal(r59.plans[0].price, 2992.80);
+  assert.equal(r59.plans[0].price, 2993.09);
   const r60 = calc('wohnmobil', 59001, 2024);
   assert.equal(r60.roundedValue, 60000);
   assert.equal(r60.plans[0].price, 3291.54);
@@ -349,7 +349,7 @@ console.log('[User 20 - Martin S.] Full Excel Sweep (101 Wohnmobil + 83 Wohnwage
   for (let v = 50000; v <= 150000; v += 1000) {
     const r = calc('wohnmobil', v, 2024);
     const expFlex = Math.round(((1206.15 + v * 13.927 / 1000 * 1.15) * 1.1 + Number.EPSILON) * 100) / 100;
-    const expPlus = v <= 59000 ? 2992.80 : v <= 84000 ? 3291.54 : v <= 101000 ? 3591.42 : null;
+    const expPlus = v <= 59000 ? 2993.09 : v <= 84000 ? 3291.54 : v <= 101000 ? 3591.42 : null;
     const expPrem = v <= 126000 ? 3250.00 : null;
     assert.equal(r.plans[0].price, expPlus, `WM Plus V=${v}`);
     assert.equal(r.plans[1].price, expPrem, `WM Prem V=${v}`);
