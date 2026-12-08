@@ -78,7 +78,7 @@ export const PlanOverviewSection = ({
         'Ideal für Wohnwagenvermieter, die auf Portale einstellen.',
         'Zahlweise halbjährlich.',
         'Perfekte Lösung für Fahrzeuge bis 150.000 €.',
-        'Nur für Fahrzeuge bis max. 4,1 t.',
+        'bis max. 4,1 t',
         'eVB braucht 3–5 Tage Vorlauf.',
       ],
     },
