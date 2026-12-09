@@ -5,6 +5,10 @@ const BACKEND_URL = (
 ).replace(/\/+$/, '');
 
 const IS_PROD = process.env.NODE_ENV === 'production';
+// The staging copy is served over plain http on an IP and port, so it must not
+// ask the browser to upgrade its own requests to https or to remember the host
+// as https-only. Live is unaffected: STAGING is set only on the staging server.
+const IS_STAGING = process.env.STAGING === '1';
 
 const SECURITY_HEADERS = [
   { key: 'X-Content-Type-Options', value: 'nosniff' },
@@ -26,10 +30,10 @@ const SECURITY_HEADERS = [
       "form-action 'self'",
       "base-uri 'self'",
       "frame-ancestors 'none'",
-      'upgrade-insecure-requests',
+      ...(IS_STAGING ? [] : ['upgrade-insecure-requests']),
     ].join('; '),
   },
-  ...(IS_PROD
+  ...(IS_PROD && !IS_STAGING
     ? [{ key: 'Strict-Transport-Security', value: 'max-age=31536000; includeSubDomains' }]
     : []),
 ];
