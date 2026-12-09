@@ -266,6 +266,15 @@ assert.equal(getPlan('wohnwagen', 30000, CURRENT_YEAR).basic.veruntreuungPrice, 
 assert.equal(getPlan('wohnwagen', 30001, CURRENT_YEAR).basic.veruntreuungPrice, null);
 // Basic never takes the "Empfehlung" badge.
 assert.notEqual(getRecommendedId(getPlan('wohnmobil', 20000, 2024)), 'cvb_basic');
+// Everything runs off the value rounded up to the next 1.000 €: the 3 %, the
+// deductible step, the Veruntreuung bands and the ceiling. The client's own
+// example: 42.500 → 43.000 → 600 + 1.290 = 1.890 €.
+assert.equal(getPlan('wohnmobil', 42500, 2024).basic.price, 1890);
+assert.equal(getPlan('wohnmobil', 42001, 2024).basic.price, 1890);
+assert.equal(getPlan('wohnmobil', 99500, 2024).basic.deductibleVK, 2500, 'gerundet 100.000 → höhere SB');
+assert.equal(getPlan('wohnmobil', 44500, 2024).basic.veruntreuungPrice, 285.60, 'gerundet 45.000 → erste Staffel');
+assert.equal(getPlan('wohnmobil', 45500, 2024).basic.veruntreuungPrice, 351.05, 'gerundet 46.000 → zweite Staffel');
+assert.equal(getPlan('wohnmobil', 124500, 2024).basic.price, 4350, 'gerundet 125.000 → noch versicherbar');
 console.log('CVB-Basic Check Values OK');
 
 console.log('=== 7. Formatting ===');

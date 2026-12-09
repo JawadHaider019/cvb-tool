@@ -31,7 +31,7 @@ export const defaultInsuranceConfig = {
     wohnmobil: { maxV: 126000, price: 3250.0 },
     wohnwagen: { maxV: 50000, price: 1330.0 },
     benefits: [
-      'Kfz-Haftpflicht für Wohnmobile/Wohnwagen bis 150.000 € brutto: 100 Mio. € pauschal für Personen-, Sach- und Vermögensschäden, bei Personenschäden max. 15 Mio. € je geschädigte Person',
+      'Kfz-Haftpflicht für Wohnmobile/Wohnwagen bis 126.000 € Neupreis ohne MwSt: 100 Mio. € pauschal für Personen-, Sach- und Vermögensschäden, bei Personenschäden max. 15 Mio. € je geschädigte Person',
       'Vollkasko inkl. Teilkasko, Selbstbeteiligung 1.500 € je Schadenfall. Für Unterschlagung: 20 % des vertraglichen Erstattungswertes, mindestens 5.000 €',
       'Unterschlagung mitversichert, wenn bei der Fahrzeugübergabe nachweisbar: 1. Identitätsprüfung (Kopie Vorder- und Rückseite von Personalausweis oder Reisepass und Führerschein, Anlage von Kopien), 2. bargeldlose Zahlung (Kreditkarte, EC-Karte oder Banküberweisung), bevorzugt Banküberweisung, Kontoinhaber und Mieter identisch',
       'Zubehör mitversichert: verbundene Vorzelte, Markisen, Fahrradträger, Gasanlagen, Klimaanlagen und Satellitenschüsseln, sofern die bei Antragstellung angegebenen Gesamtwerte nicht überschritten werden (Sonderausstattungen bis max. 10.000 €)',

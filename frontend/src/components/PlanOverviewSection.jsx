@@ -107,7 +107,7 @@ export const PlanOverviewSection = ({
         'Hier ist der Schutzbrief immer enthalten.',
         'Ideal für Wohnwagenvermieter, die auf Portale einstellen.',
         'Zahlweise halbjährlich.',
-        'Perfekte Lösung für Fahrzeuge bis 150.000 €.',
+        'Perfekte Lösung für Fahrzeuge bis 126.000 € Neupreis ohne MwSt.',
         'bis max. 4,1 t',
         'eVB braucht 3–5 Tage Vorlauf.',
       ],

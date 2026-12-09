@@ -122,7 +122,7 @@ export const ComparisonTableSection = ({ onSelectPlan, section, config }) => {
     {
       label: 'Haftpflichtdeckung',
       tooltip: 'Pauschale Deckungssumme für Personen- und Sachschäden',
-      basic: 'auf Anfrage',
+      basic: '100 Mio Sach / 15 Mio Person',
       plus: '100 Mio Sach / 15 Mio Person',
       premium: '100 Mio Sach / 15 Mio Person',
       flex: '100 Mio Sach / 15 Mio Person',
@@ -158,7 +158,7 @@ export const ComparisonTableSection = ({ onSelectPlan, section, config }) => {
     {
       label: 'Saisonkennzeichen möglich',
       tooltip: 'Zulassung mit Saisonkennzeichen',
-      basic: 'auf Anfrage',
+      basic: 'Wohnmobil: ja / Wohnwagen: nein',
       plus: 'Ja',
       premium: 'Ja',
       flex: 'ja',
@@ -182,7 +182,7 @@ export const ComparisonTableSection = ({ onSelectPlan, section, config }) => {
     {
       label: 'SB Reduzierung durch Zusatzversicherung möglich',
       tooltip: 'Optionale Absicherung des Selbstbehalts über Partner',
-      basic: 'auf Anfrage',
+      basic: 'Ja',
       plus: 'ja',
       premium: 'Ja',
       flex: 'ja',
