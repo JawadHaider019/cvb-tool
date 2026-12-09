@@ -50,13 +50,16 @@ export const ComparisonTableSection = ({ onSelectPlan, section, config }) => {
     // formula itself rather than a single number.
     const b = cfg.cvbBasic?.wohnmobil;
     const basicOk = b && Number.isFinite(b.baseFixed) && Number.isFinite(b.percentOfValue);
-    const basicShort = basicOk
-      ? `${formatEuroIntDE(b.baseFixed)} + ${b.percentOfValue} %`
+    const basicFormula = basicOk
+      ? `${formatEuroIntDE(b.baseFixed)} + ${b.percentOfValue} % vom Neupreis`
       : 'auf Anfrage';
-    const basicLong = basicOk ? `${basicShort} vom Neupreis` : 'auf Anfrage';
+    const basicFrom = Number(cfg.cvbBasic?.tableMonthlyFrom);
+    const basicMonth = Number.isFinite(basicFrom)
+      ? `ab ${basicFrom.toLocaleString('de-DE')},- €`
+      : basicFormula;
 
     return {
-      basic: { year: basicLong, month: basicShort },
+      basic: { year: basicFormula, month: basicMonth },
       plus: { year: label(plusYear, plusIsFrom), month: monthly(plusYear, plusIsFrom) },
       premium: { year: label(premYear, false), month: monthly(premYear, false) },
       flex: { year: label(flexYear, true), month: monthly(flexYear, true) },
@@ -69,8 +72,7 @@ export const ComparisonTableSection = ({ onSelectPlan, section, config }) => {
       name: cfg.cvbBasic?.name || 'CVB-Basic',
       subtitle: '1 bis 4 Fahrzeuge',
       price: prices.basic.month,
-      priceSub: 'vom Neupreis / Jahr',
-      priceClass: 'text-2xl',
+      priceSub: 'pro Monat',
       popular: false,
       btnClass: 'bg-[#F4F2E6] hover:bg-[#384808] text-[#384808] hover:text-white',
     },

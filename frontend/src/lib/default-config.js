@@ -93,6 +93,10 @@ export const defaultInsuranceConfig = {
     // verwenden — für die 3 % ebenso wie für jede Staffel. false rechnet mit
     // dem eingegebenen Betrag.
     roundToThousand: true,
+    // Einstiegspreis, den die Vergleichstabelle in der Tarifspalte zeigt.
+    // Der Rechner rechnet immer mit der Formel oben; dieser Wert ist nur die
+    // Hausnummer in der Tabelle, damit die Spalte zu den anderen drei passt.
+    tableMonthlyFrom: 155,
     wohnmobil: {
       // Preis = baseFixed + percentOfValue % des Neupreises ohne MwSt.
       baseFixed: 600,

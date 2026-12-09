@@ -154,6 +154,52 @@ export function validateInsuranceConfig(cfg) {
     checkFlexVehicle(errors, 'cvbFlex.wohnwagen', flex.wohnwagen);
   }
 
+  // CVB-Basic. The tariff may be missing from an older stored configuration;
+  // the app fills it in from the defaults, so only check it when it is there.
+  const basic = cfg.cvbBasic;
+  if (basic !== undefined) {
+    if (!basic || typeof basic !== 'object') {
+      errors.push('cvbBasic: Konfiguration fehlt.');
+    } else {
+      if (!isStr(basic.name) || !basic.name.trim()) errors.push('cvbBasic.name: Text erwartet.');
+      if (basic.roundToThousand !== undefined && typeof basic.roundToThousand !== 'boolean') {
+        errors.push('cvbBasic.roundToThousand: Ja/Nein-Wert erwartet.');
+      }
+      if (basic.tableMonthlyFrom !== undefined) {
+        checkNumber(errors, 'cvbBasic.tableMonthlyFrom', basic.tableMonthlyFrom, { min: 0 });
+      }
+
+      const wm = basic.wohnmobil;
+      if (!wm || typeof wm !== 'object') {
+        errors.push('cvbBasic.wohnmobil: Konfiguration fehlt.');
+      } else {
+        checkNumber(errors, 'cvbBasic.wohnmobil.baseFixed', wm.baseFixed, { min: 0 });
+        checkNumber(errors, 'cvbBasic.wohnmobil.percentOfValue', wm.percentOfValue, { min: 0, max: 100 });
+        checkNumber(errors, 'cvbBasic.wohnmobil.maxV', wm.maxV, { min: 1 });
+        checkNumber(errors, 'cvbBasic.wohnmobil.deductibleVK', wm.deductibleVK, { min: 0 });
+        checkNumber(errors, 'cvbBasic.wohnmobil.deductibleTK', wm.deductibleTK, { min: 0 });
+        checkNumber(errors, 'cvbBasic.wohnmobil.higherDeductibleFromV', wm.higherDeductibleFromV, { min: 0 });
+        checkNumber(errors, 'cvbBasic.wohnmobil.higherDeductibleVK', wm.higherDeductibleVK, { min: 0 });
+        checkNumber(errors, 'cvbBasic.wohnmobil.higherDeductibleTK', wm.higherDeductibleTK, { min: 0 });
+        checkSteps(errors, 'cvbBasic.wohnmobil.veruntreuungSteps', wm.veruntreuungSteps);
+      }
+
+      const ww = basic.wohnwagen;
+      if (!ww || typeof ww !== 'object') {
+        errors.push('cvbBasic.wohnwagen: Konfiguration fehlt.');
+      } else {
+        checkNumber(errors, 'cvbBasic.wohnwagen.haftpflichtPrice', ww.haftpflichtPrice, { min: 0 });
+        checkNumber(errors, 'cvbBasic.wohnwagen.kaskoPrice', ww.kaskoPrice, { min: 0 });
+        checkNumber(errors, 'cvbBasic.wohnwagen.maxV', ww.maxV, { min: 1 });
+        checkNumber(errors, 'cvbBasic.wohnwagen.maxAgeYears', ww.maxAgeYears, { min: 0, max: 100 });
+        checkNumber(errors, 'cvbBasic.wohnwagen.deductibleVK', ww.deductibleVK, { min: 0 });
+        checkNumber(errors, 'cvbBasic.wohnwagen.deductibleTK', ww.deductibleTK, { min: 0 });
+        checkSteps(errors, 'cvbBasic.wohnwagen.veruntreuungSteps', ww.veruntreuungSteps);
+      }
+      checkBenefits(errors, 'cvbBasic.benefits', basic.benefits);
+    }
+  }
+
   return errors;
 }
 

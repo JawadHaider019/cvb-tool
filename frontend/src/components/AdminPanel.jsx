@@ -1528,6 +1528,25 @@ export const AdminPanel = ({ initialAuthenticated }) => {
                         </span>
                       </label>
 
+                      <label className="block space-y-1 text-xs">
+                        <span className="font-bold text-[#384808]">
+                          Startpreis in der Vergleichstabelle (€ / Monat)
+                        </span>
+                        <input
+                          type="number"
+                          step="1"
+                          value={basicCfg.tableMonthlyFrom ?? 0}
+                          onChange={(e) =>
+                            setBasic({ tableMonthlyFrom: Number(e.target.value) })
+                          }
+                          className="w-full max-w-[220px] rounded-xl border bg-white px-3 py-2"
+                        />
+                        <span className="block text-[11px] text-[#585828]">
+                          Nur die Anzeige „ab … €“ in der Tabellenspalte. Der Rechner
+                          rechnet weiter mit Grundbetrag und Prozentsatz.
+                        </span>
+                      </label>
+
                       <p className="font-bold text-xs uppercase tracking-wider text-[#889028]">
                         Wohnmobil
                       </p>
