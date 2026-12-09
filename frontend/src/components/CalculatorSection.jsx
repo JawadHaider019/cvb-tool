@@ -366,7 +366,7 @@ export const CalculatorSection = ({
                         )}
 
                         {/* The optional extra, on the tariff that offers it. */}
-                        {plan.available && plan.veruntreuungPrice !== null && (
+                        {plan.available && plan.veruntreuungPrice != null && (
                           <label className="mt-3 flex items-start gap-2.5 rounded-xl bg-[#F9F8F3] border border-[#A09048]/30 p-2.5 cursor-pointer">
                             <input
                               type="checkbox"
