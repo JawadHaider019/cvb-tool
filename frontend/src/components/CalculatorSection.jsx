@@ -129,7 +129,7 @@ export const CalculatorSection = ({
           }
           subtitle={
             section?.subtitle ||
-            'Wählen Sie Fahrzeugart, Kaufpreis und Baujahr. Sie sehen sofort alle verfügbaren Tarife im direkten Vergleich.'
+            'Wählen Sie Fahrzeugart, Neupreis ohne MwSt und Baujahr. Sie sehen sofort alle verfügbaren Tarife im direkten Vergleich.'
           }
         />
 

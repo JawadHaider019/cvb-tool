@@ -401,7 +401,7 @@ export function createDefaultDatabase() {
         badge: 'LIVE-TARIFRECHNER 2027',
         title: 'Ihren passenden CVB-Tarif sofort berechnen',
         subtitle:
-          'Wählen Sie Fahrzeugart, Kaufpreis und Baujahr. Sie sehen sofort alle verfügbaren Tarife im direkten Vergleich.',
+          'Wählen Sie Fahrzeugart, Neupreis ohne MwSt und Baujahr. Sie sehen sofort alle verfügbaren Tarife im direkten Vergleich.',
       },
       {
         id: 'plans',
