@@ -605,7 +605,9 @@ export async function getDb() {
       order: r.sort_order,
       visible: Boolean(r.visible),
     })),
-    insuranceConfig: cfgMap.insuranceConfig || defaultInsuranceConfig,
+    // Stored values win, but a tariff added in a later release still shows up
+    // instead of being missing until someone saves the admin form once.
+    insuranceConfig: { ...defaultInsuranceConfig, ...(cfgMap.insuranceConfig || {}) },
     faqs: faqRes.rows.map((r) => ({
       id: r.id,
       question: r.question,

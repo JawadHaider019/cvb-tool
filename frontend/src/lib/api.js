@@ -58,8 +58,10 @@ function isUsableInsuranceConfig(cfg) {
 function normalizeContent(raw) {
   if (!raw || typeof raw !== 'object') return FALLBACK_CONTENT;
 
+  // Stored values win, but a tariff added in a later release is filled in from
+  // the defaults rather than arriving half-missing.
   const insuranceConfig = isUsableInsuranceConfig(raw.insuranceConfig)
-    ? raw.insuranceConfig
+    ? { ...defaultInsuranceConfig, ...raw.insuranceConfig }
     : defaultInsuranceConfig;
 
   if (insuranceConfig === defaultInsuranceConfig && raw.insuranceConfig) {

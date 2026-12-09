@@ -311,10 +311,12 @@ export const CalculatorSection = ({
                           >
                             {plan.name}
                           </h3>
-                          <p className="text-xs font-semibold text-[#889028] mt-0.5">
-                            SB VK {formatEuroIntDE(plan.deductibleVK)} / TK{' '}
-                            {formatEuroIntDE(plan.deductibleTK)}
-                          </p>
+                          {plan.deductibleVK !== null && plan.deductibleTK !== null && (
+                            <p className="text-xs font-semibold text-[#889028] mt-0.5">
+                              SB VK {formatEuroIntDE(plan.deductibleVK)} / TK{' '}
+                              {formatEuroIntDE(plan.deductibleTK)}
+                            </p>
+                          )}
                         </div>
                       </div>
 

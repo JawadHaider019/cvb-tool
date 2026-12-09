@@ -301,7 +301,10 @@ app.post('/api/requests', asyncHandler(async (req, res) => {
       .json({ success: false, error: 'Bitte geben Sie ein gültiges Baujahr an.' });
   }
 
-  const storedConfig = (await getAppConfig('insuranceConfig')) || defaultInsuranceConfig;
+  const storedConfig = {
+    ...defaultInsuranceConfig,
+    ...((await getAppConfig('insuranceConfig')) || {}),
+  };
   const calculation = calculateInsurancePlans(
     {
       vehicleType: submittedVehicleType,
