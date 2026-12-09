@@ -57,12 +57,11 @@ export const ComparisonTableSection = ({ onSelectPlan, section, config }) => {
     // so editing the entry price in the admin panel keeps the two in step.
     const basicFrom = Number(cfg.cvbBasic?.tableMonthlyFrom);
     const basicEntry = Number.isFinite(basicFrom);
-    const basicMonth = basicEntry
-      ? `ab ${basicFrom.toLocaleString('de-DE')},- €`
-      : basicFormula;
-    const basicYear = basicEntry
-      ? `ab ${(basicFrom * 12).toLocaleString('de-DE')},- €`
-      : basicFormula;
+    // Spelled the way the client asked for it: no dash, no space before the
+    // euro sign. Deliberately different from the site's usual "249,- €".
+    const basicEntryLabel = (n) => `ab ${n.toLocaleString('de-DE')},€`;
+    const basicMonth = basicEntry ? basicEntryLabel(basicFrom) : basicFormula;
+    const basicYear = basicEntry ? basicEntryLabel(basicFrom * 12) : basicFormula;
 
     return {
       basic: { year: basicYear, month: basicMonth },
