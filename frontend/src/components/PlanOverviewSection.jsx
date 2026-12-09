@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Check, Shield, Info, ArrowRight, Sparkles, Sliders } from 'lucide-react';
+import { Check, Shield, Info, ArrowRight, Sparkles, Sliders, Wallet } from 'lucide-react';
 import { ScrollReveal } from './ScrollReveal.jsx';
 import { TiltCard3D } from './TiltCard3D.jsx';
 import { SectionHeader } from './SectionHeader.jsx';
@@ -11,6 +11,21 @@ export const PlanOverviewSection = ({
   config,
 }) => {
   const topCards = [
+    {
+      id: 'cvb-basic',
+      name: 'CVB-Basic',
+      tag: 'Der Einstieg',
+      subtitle: 'Die Einstiegslösung für 1 bis 4 Fahrzeuge.',
+      icon: Wallet,
+      points: [
+        'Für Vermieter mit 1 bis 4 Fahrzeugen.',
+        'Wohnmobil: 600 € plus 3 % vom Neupreis ohne MwSt.',
+        'Wohnwagen: fester Jahresbeitrag von 838,95 €.',
+        'Vollkasko und Teilkasko sind immer zusammen versichert.',
+        'Schutzbrief und Rechtsschutz sind hier nicht enthalten.',
+      ],
+      isPopular: false,
+    },
     {
       id: 'cvb-plus',
       name: 'CVB-Plus',
@@ -56,9 +71,24 @@ export const PlanOverviewSection = ({
 
   const infoCards = [
     {
+      title: 'CVB-Basic Informationen',
+      badge: 'Basisdaten Basic',
+      number: '01',
+      icon: Wallet,
+      items: [
+        'Für Vermieter mit 1 bis 4 Fahrzeugen.',
+        'Selbstbehalt 1.000 €, ab 100.000 € Fahrzeugwert 2.500 €.',
+        'Versicherbar bis 125.000 € Neupreis ohne MwSt.',
+        'Beim Wohnmobil spielt das Baujahr keine Rolle.',
+        'Wohnwagen nur bis 3 Jahre nach Erstzulassung.',
+        'Veruntreuungsversicherung optional zubuchbar.',
+        'Kein Schutzbrief und kein Rechtsschutz enthalten.',
+      ],
+    },
+    {
       title: 'CVB-Plus Informationen',
       badge: 'Basisdaten Plus',
-      number: '01',
+      number: '02',
       icon: Shield,
       items: [
         'Es kann ein externer Schutzbrief für Wohnmobile hinzu gebucht werden.',
@@ -71,7 +101,7 @@ export const PlanOverviewSection = ({
     {
       title: 'CVB-Premium Informationen',
       badge: 'Basisdaten Premium',
-      number: '02',
+      number: '03',
       icon: Sparkles,
       items: [
         'Hier ist der Schutzbrief immer enthalten.',
@@ -85,7 +115,7 @@ export const PlanOverviewSection = ({
     {
       title: 'CVB-Flex Informationen',
       badge: 'Basisdaten Flex',
-      number: '03',
+      number: '04',
       icon: Sliders,
       items: [
         'Der Tarif für erfahrene Vermieter.',
@@ -107,12 +137,12 @@ export const PlanOverviewSection = ({
           accentWord={section?.title ? undefined : 'im Detail'}
           subtitle={
             section?.subtitle ||
-            'Kurzvorstellung der einzelnen CVB-Lösungen: Drei abgestimmte Rahmenverträge für Wohnmobil und Wohnwagen – vom Allrounder bis zum Flex-Tarif.'
+            'Kurzvorstellung der einzelnen CVB-Lösungen: Vier abgestimmte Rahmenverträge für Wohnmobil und Wohnwagen – vom Einstiegstarif bis zum Flex-Tarif.'
           }
         />
 
-        {/* Row 1: The 3 Main Solution Cards */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8">
+        {/* Row 1: The 4 Main Solution Cards */}
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6 sm:gap-8">
           {topCards.map((card, idx) => {
             const Icon = card.icon;
             return (
@@ -178,8 +208,8 @@ export const PlanOverviewSection = ({
           })}
         </div>
 
-        {/* Row 2: The 3 Information Specification Cards with 3D Tilt & Micro-Interactions */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8 pt-6">
+        {/* Row 2: The 4 Information Specification Cards with 3D Tilt & Micro-Interactions */}
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6 sm:gap-8 pt-6">
           {infoCards.map((info, idx) => {
             const Icon = info.icon || Shield;
             return (

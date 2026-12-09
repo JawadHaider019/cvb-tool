@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
-import { Check, Info, ArrowRight, ChevronLeft, ChevronRight, Sliders } from 'lucide-react';
+import { Check, X, Info, ArrowRight, ChevronLeft, ChevronRight, Sliders } from 'lucide-react';
 import { SectionHeader } from './SectionHeader.jsx';
 import { ScrollReveal } from './ScrollReveal.jsx';
 import { formatEuroDE, formatEuroIntDE } from '@/lib/calculator.js';
@@ -45,7 +45,18 @@ export const ComparisonTableSection = ({ onSelectPlan, section, config }) => {
         ? 'auf Anfrage'
         : `${isFrom ? 'ab ' : ''}${formatEuroDE(Math.round((value / 12) * 100) / 100)}`;
 
+    // CVB-Basic has no fixed Wohnmobil premium: it is a base amount plus a
+    // percentage of the vehicle value, so the honest thing to show here is the
+    // formula itself rather than a single number.
+    const b = cfg.cvbBasic?.wohnmobil;
+    const basicOk = b && Number.isFinite(b.baseFixed) && Number.isFinite(b.percentOfValue);
+    const basicShort = basicOk
+      ? `${formatEuroIntDE(b.baseFixed)} + ${b.percentOfValue} %`
+      : 'auf Anfrage';
+    const basicLong = basicOk ? `${basicShort} vom Neupreis` : 'auf Anfrage';
+
     return {
+      basic: { year: basicLong, month: basicShort },
       plus: { year: label(plusYear, plusIsFrom), month: monthly(plusYear, plusIsFrom) },
       premium: { year: label(premYear, false), month: monthly(premYear, false) },
       flex: { year: label(flexYear, true), month: monthly(flexYear, true) },
@@ -53,6 +64,16 @@ export const ComparisonTableSection = ({ onSelectPlan, section, config }) => {
   }, [cfg]);
 
   const plans = [
+    {
+      id: 'basic',
+      name: cfg.cvbBasic?.name || 'CVB-Basic',
+      subtitle: '1 bis 4 Fahrzeuge',
+      price: prices.basic.month,
+      priceSub: 'vom Neupreis / Jahr',
+      priceClass: 'text-2xl',
+      popular: false,
+      btnClass: 'bg-[#F4F2E6] hover:bg-[#384808] text-[#384808] hover:text-white',
+    },
     {
       id: 'plus',
       name: cfg.cvbPlus?.name || 'CVB-Plus',
@@ -86,6 +107,7 @@ export const ComparisonTableSection = ({ onSelectPlan, section, config }) => {
     {
       label: 'Möglich ab Anzahl Fahrzeuge',
       tooltip: 'Mindestanzahl an Fahrzeugen für diesen Tarif',
+      basic: '1 – 4',
       plus: '1',
       premium: '1',
       flex: '1',
@@ -93,6 +115,7 @@ export const ComparisonTableSection = ({ onSelectPlan, section, config }) => {
     {
       label: 'Haftpflichtdeckung',
       tooltip: 'Pauschale Deckungssumme für Personen- und Sachschäden',
+      basic: 'auf Anfrage',
       plus: '100 Mio Sach / 15 Mio Person',
       premium: '100 Mio Sach / 15 Mio Person',
       flex: '100 Mio Sach / 15 Mio Person',
@@ -100,6 +123,9 @@ export const ComparisonTableSection = ({ onSelectPlan, section, config }) => {
     {
       label: 'Voll- / Teilkasko Selbstbehalt',
       tooltip: 'Selbstbeteiligung im Kaskofall',
+      basic: `${formatEuroIntDE(cfg.cvbBasic?.wohnmobil?.deductibleVK ?? 0)} / Schadensfall (ab ${formatEuroIntDE(
+        cfg.cvbBasic?.wohnmobil?.higherDeductibleFromV ?? 0
+      )} Wert: ${formatEuroIntDE(cfg.cvbBasic?.wohnmobil?.higherDeductibleVK ?? 0)})`,
       plus: `${formatEuroIntDE(cfg.cvbPlus?.deductibleVK ?? 0)} / Schadensfall`,
       premium: `${formatEuroIntDE(cfg.cvbPremium?.deductibleVK ?? 0)} / Schadensfall`,
       flex: `${formatEuroIntDE(cfg.cvbFlex?.wohnmobil?.deductibleVK ?? 0)} VK / ${formatEuroIntDE(
@@ -109,6 +135,7 @@ export const ComparisonTableSection = ({ onSelectPlan, section, config }) => {
     {
       label: 'Europäischer Schutzbrief',
       tooltip: 'Pannen- und Unfallhilfe europaweit',
+      basic: 'Nein',
       plus: 'ab 89,90 € / Fahrzeug',
       premium: 'Ja',
       flex: 'ab 89,90 € / Fahrzeug',
@@ -116,6 +143,7 @@ export const ComparisonTableSection = ({ onSelectPlan, section, config }) => {
     {
       label: 'Veruntreuungsversicherung',
       tooltip: 'Schutz gegen Unterschlagung bei Vermietung',
+      basic: 'Optional zubuchbar',
       plus: 'Ja',
       premium: 'Ja',
       flex: 'Ja',
@@ -123,6 +151,7 @@ export const ComparisonTableSection = ({ onSelectPlan, section, config }) => {
     {
       label: 'Saisonkennzeichen möglich',
       tooltip: 'Zulassung mit Saisonkennzeichen',
+      basic: 'auf Anfrage',
       plus: 'Ja',
       premium: 'Ja',
       flex: 'ja',
@@ -130,6 +159,7 @@ export const ComparisonTableSection = ({ onSelectPlan, section, config }) => {
     {
       label: 'Flexible Zahlung / ggf mit Zuschlag',
       tooltip: 'Zahlungsweise der Prämie',
+      basic: 'jährlich',
       plus: 'halbjährlich',
       premium: 'halbjährlich',
       flex: 'monatlich mögl.',
@@ -137,6 +167,7 @@ export const ComparisonTableSection = ({ onSelectPlan, section, config }) => {
     {
       label: 'Möglichkeit zum eigenen Flottenvertrag im CVB Rahmenvertrag',
       tooltip: 'Eigener Rahmenvertrag für größere Fuhrparks',
+      basic: 'Nicht vorgesehen',
       plus: '> 10 Fahrzeugen',
       premium: '> 10 Fahrzeugen',
       flex: '> 10 Fahrzeuge',
@@ -144,6 +175,7 @@ export const ComparisonTableSection = ({ onSelectPlan, section, config }) => {
     {
       label: 'SB Reduzierung durch Zusatzversicherung möglich',
       tooltip: 'Optionale Absicherung des Selbstbehalts über Partner',
+      basic: 'auf Anfrage',
       plus: 'ja',
       premium: 'Ja',
       flex: 'ja',
@@ -151,6 +183,7 @@ export const ComparisonTableSection = ({ onSelectPlan, section, config }) => {
     {
       label: 'Angabe Jahrespreis',
       tooltip: 'Jahresbeitrag inkl. Versicherungssteuer (Wohnmobil)',
+      basic: prices.basic.year,
       plus: prices.plus.year,
       premium: prices.premium.year,
       flex: prices.flex.year,
@@ -177,6 +210,13 @@ export const ComparisonTableSection = ({ onSelectPlan, section, config }) => {
   const activePlan = plans[activePlanIdx];
 
   const renderValue = (val) => {
+    if (val === 'Nein' || val === 'nein') {
+      return (
+        <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-[#A09048]/20 text-[#585828] shrink-0">
+          <X size={12} strokeWidth={3} />
+        </span>
+      );
+    }
     if (val === 'Ja' || val === 'ja') {
       return (
         <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-[#889028] text-white shrink-0">
@@ -237,12 +277,12 @@ export const ComparisonTableSection = ({ onSelectPlan, section, config }) => {
         {/* 1. TABLET & MOBILE VIEW (< 1024px): 2-Column with Tabs & Arrow Switcher (NO Horizontal Scroll!) */}
         <div className="lg:hidden space-y-4">
           {/* Plan Tabs Switcher */}
-          <div className="flex items-center justify-between gap-2 p-1.5 rounded-2xl bg-[#F4F2E6] border border-[#A09048]/30">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 p-1.5 rounded-2xl bg-[#F4F2E6] border border-[#A09048]/30">
             {plans.map((p, idx) => (
               <button
                 key={p.id}
                 onClick={() => setActivePlanIdx(idx)}
-                className={`flex-1 py-2.5 px-2 rounded-xl text-center font-spartan font-bold text-xs uppercase tracking-wider transition-all cursor-pointer ${
+                className={`py-2.5 px-2 rounded-xl text-center font-spartan font-bold text-[11px] sm:text-xs uppercase tracking-wider transition-all cursor-pointer ${
                   activePlanIdx === idx
                     ? 'bg-[#384808] text-white shadow-md'
                     : 'text-[#384808] hover:bg-white/60'
@@ -348,25 +388,29 @@ export const ComparisonTableSection = ({ onSelectPlan, section, config }) => {
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-[#A09048]/25 bg-[#FBFBFA]">
-                    <th className="p-6 text-sm font-spartan font-bold uppercase tracking-wider text-[#585828] w-2/5 min-w-[200px]">
+                    <th className="p-6 text-sm font-spartan font-bold uppercase tracking-wider text-[#585828] w-[28%] min-w-[180px]">
                       Leistungsmerkmal
                     </th>
                     {plans.map((plan) => (
                       <th
                         key={plan.id}
-                        className={`p-6 text-center w-1/5 min-w-[170px] border-l border-[#A09048]/15 ${
+                        className={`p-5 text-center w-[18%] min-w-[150px] border-l border-[#A09048]/15 ${
                           plan.popular ? 'bg-[#F4F2E6]/40 relative' : 'bg-white'
                         }`}
                       >
                         <div className="space-y-1">
-                          <span className="font-spartan font-black text-xl uppercase text-[#384808] block">
+                          <span className="font-spartan font-black text-lg xl:text-xl uppercase text-[#384808] block">
                             {plan.name}
                           </span>
                           <span className="text-[11px] text-[#585828] block">
                             {plan.subtitle}
                           </span>
                           <div className="pt-2">
-                            <span className="font-spartan font-black text-3xl text-[#384808]">
+                            <span
+                              className={`font-spartan font-black text-[#384808] ${
+                                plan.priceClass || 'text-3xl'
+                              }`}
+                            >
                               {plan.price}
                             </span>
                             <span className="text-[11px] text-[#585828] block">
@@ -398,15 +442,16 @@ export const ComparisonTableSection = ({ onSelectPlan, section, config }) => {
                           </span>
                         )}
                       </td>
-                      <td className="p-5 text-center text-[#384808] border-l border-[#A09048]/15 bg-white/70">
-                        {renderValue(r.plus)}
-                      </td>
-                      <td className="p-5 text-center text-[#384808] border-l border-[#A09048]/15 bg-[#F4F2E6]/30 font-medium">
-                        {renderValue(r.premium)}
-                      </td>
-                      <td className="p-5 text-center text-[#384808] border-l border-[#A09048]/15 bg-white/70">
-                        {renderValue(r.flex)}
-                      </td>
+                      {plans.map((plan) => (
+                        <td
+                          key={plan.id}
+                          className={`p-5 text-center text-[#384808] border-l border-[#A09048]/15 ${
+                            plan.popular ? 'bg-[#F4F2E6]/30 font-medium' : 'bg-white/70'
+                          }`}
+                        >
+                          {renderValue(r[plan.id])}
+                        </td>
+                      ))}
                     </tr>
                   ))}
                 </tbody>
