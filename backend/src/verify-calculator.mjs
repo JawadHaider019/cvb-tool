@@ -8,11 +8,21 @@ import { defaultInsuranceConfig } from './db.js';
 
 const CURRENT_YEAR = 2026;
 
+// The site now shows CVB-Basic first. The checks below predate it and address
+// the other three tariffs by position, so keep that order here and hand Basic
+// over under its own name.
+const LEGACY_ORDER = ['cvb_plus', 'cvb_premium', 'cvb_flex'];
+
 function getPlan(vehicleType, kaufpreis, baujahr) {
-  return calculateInsurancePlans(
+  const res = calculateInsurancePlans(
     { vehicleType, kaufpreis, baujahr, currentYear: CURRENT_YEAR },
     defaultInsuranceConfig
   );
+  return {
+    ...res,
+    plans: LEGACY_ORDER.map((id) => res.plans.find((p) => p.planId === id)),
+    basic: res.plans.find((p) => p.planId === 'cvb_basic'),
+  };
 }
 
 function getRecommendedId(res) {
@@ -188,14 +198,17 @@ console.log('=== 4. Section 8 Check Values: WOHNWAGEN <= 10 years ===');
   assert.equal(r.plans[2].price, 3500.00);
   assert.equal(getRecommendedId(r), 'cvb_flex');
 }
-// 101,000: all = Preis auf Anfrage, no badge
+// 101,000: Plus, Premium and Flex = Preis auf Anfrage, no badge.
+// CVB-Basic still has a price here: its Wohnwagen table runs to 125,000 € and
+// the price does not depend on the value at all.
 {
   const r = getPlan('wohnwagen', 101000, 2024);
-  assert.equal(r.allUnavailable, true);
   assert.equal(getRecommendedId(r), null);
   for (const p of r.plans) {
     assert.equal(p.statusText, 'Preis auf Anfrage');
   }
+  assert.equal(r.basic.price, 838.95);
+  assert.equal(r.allUnavailable, false);
 }
 console.log('Wohnwagen <= 10 Check Values OK');
 
@@ -224,6 +237,36 @@ for (let v = 18000; v <= 100000; v += 1000) {
   assert.equal(r.plans[2].price, expFlex, `WW Flex V=${v}`);
 }
 console.log('Full 184-row Excel Sweep OK');
+
+console.log('=== 6b. CVB-Basic (1-4 Fahrzeuge) ===');
+// The four check values the client gave, all with Baujahr irrelevant.
+for (const [v, expected] of [[20000, 1200], [40000, 1800], [100000, 3600], [125000, 4350]]) {
+  assert.equal(getPlan('wohnmobil', v, 2015).basic.price, expected, `Basic WM V=${v}`);
+}
+// Deductible step and the ceiling.
+assert.equal(getPlan('wohnmobil', 99000, 2024).basic.deductibleVK, 1000);
+assert.equal(getPlan('wohnmobil', 100000, 2024).basic.deductibleVK, 2500);
+assert.equal(getPlan('wohnmobil', 125001, 2024).basic.price, null);
+assert.equal(getPlan('wohnmobil', 125001, 2024).basic.statusText, 'Preis auf Anfrage');
+// Baujahr never matters for a Wohnmobil here.
+assert.equal(getPlan('wohnmobil', 40000, 1990).basic.price, 1800);
+// Veruntreuung bands.
+assert.equal(getPlan('wohnmobil', 45000, 2024).basic.veruntreuungPrice, 285.60);
+assert.equal(getPlan('wohnmobil', 45001, 2024).basic.veruntreuungPrice, 351.05);
+assert.equal(getPlan('wohnmobil', 100000, 2024).basic.veruntreuungPrice, 709.24);
+assert.equal(getPlan('wohnmobil', 100001, 2024).basic.veruntreuungPrice, null);
+// Wohnwagen: one fixed price, but only within 3 years of first registration.
+assert.equal(getPlan('wohnwagen', 20000, 2024).basic.price, 838.95);
+assert.equal(getPlan('wohnwagen', 120000, CURRENT_YEAR).basic.price, 838.95);
+assert.equal(getPlan('wohnwagen', 20000, CURRENT_YEAR - 3).basic.price, 838.95);
+assert.equal(getPlan('wohnwagen', 20000, CURRENT_YEAR - 4).basic.price, null);
+assert.equal(getPlan('wohnwagen', 126000, CURRENT_YEAR).basic.price, null);
+assert.equal(getPlan('wohnwagen', 15000, CURRENT_YEAR).basic.veruntreuungPrice, 104.72);
+assert.equal(getPlan('wohnwagen', 30000, CURRENT_YEAR).basic.veruntreuungPrice, 209.44);
+assert.equal(getPlan('wohnwagen', 30001, CURRENT_YEAR).basic.veruntreuungPrice, null);
+// Basic never takes the "Empfehlung" badge.
+assert.notEqual(getRecommendedId(getPlan('wohnmobil', 20000, 2024)), 'cvb_basic');
+console.log('CVB-Basic Check Values OK');
 
 console.log('=== 7. Formatting ===');
 assert.equal(formatEuroDE(671.00).replace(/\u00a0/g, ' '), '671,00 €');

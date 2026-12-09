@@ -86,6 +86,23 @@ export function calculateInsurancePlans(input, config) {
   if (!isWohnmobil && !config.wohnwagenActive) {
     const unavailablePlans = [
       {
+        planId: 'cvb_basic',
+        name: config.cvbBasic?.name || 'CVB-Basic',
+        available: false,
+        statusText: 'Preis auf Anfrage',
+        price: null,
+        deductibleVK: config.cvbBasic?.wohnwagen?.deductibleVK ?? null,
+        deductibleTK: config.cvbBasic?.wohnwagen?.deductibleTK ?? null,
+        isRecommended: false,
+        isLiabilityOnly: false,
+        specialNote: null,
+        benefits: asList(config.cvbBasic?.benefits),
+        veruntreuungPrice: null,
+        veruntreuungLabel:
+          config.cvbBasic?.veruntreuungLabel || 'Veruntreuungsversicherung (optional)',
+        footnote: config.cvbBasic?.footnote || null,
+      },
+      {
         planId: 'cvb_plus',
         name: plusCfg.name,
         available: false,
@@ -236,12 +253,83 @@ export function calculateInsurancePlans(input, config) {
     benefits: asList(flexVehicle?.benefits ?? flexCfg.benefits),
   };
 
-  const plans = [plusResult, premResult, flexResult];
+  // 4. CVB-Basic
+  const basicCfg = config.cvbBasic;
+  const basicVehicle = basicCfg?.[vehicleKey];
+  // The other tariffs always work from the rounded-up value the calculator
+  // shows the visitor. Basic follows that by default; roundToThousand: false
+  // makes it use the entered amount instead.
+  const basicValue =
+    basicCfg?.roundToThousand === false
+      ? Math.max(0, Number(input.kaufpreis) || 0)
+      : roundedValue;
+
+  let basicPrice = null;
+  let basicDeductibleVK = basicVehicle?.deductibleVK ?? null;
+  let basicDeductibleTK = basicVehicle?.deductibleTK ?? null;
+  let basicNote = null;
+
+  if (basicVehicle && basicValue > 0 && basicValue <= basicVehicle.maxV) {
+    if (isWohnmobil) {
+      // Baujahr plays no role for a Wohnmobil here.
+      basicPrice = roundCents(
+        basicVehicle.baseFixed + (basicValue * basicVehicle.percentOfValue) / 100
+      );
+      if (
+        basicVehicle.higherDeductibleFromV != null &&
+        basicValue >= basicVehicle.higherDeductibleFromV
+      ) {
+        basicDeductibleVK = basicVehicle.higherDeductibleVK;
+        basicDeductibleTK = basicVehicle.higherDeductibleTK;
+      }
+    } else if (vehicleAge <= (Number(basicVehicle.maxAgeYears) ?? 0)) {
+      // A Wohnwagen costs the same whatever it is worth, but it can only be
+      // insured within maxAgeYears of first registration.
+      basicPrice = roundCents(
+        basicVehicle.haftpflichtPrice + basicVehicle.kaskoPrice
+      );
+    } else {
+      basicNote = `Nur bis ${basicVehicle.maxAgeYears} Jahre nach Erstzulassung`;
+    }
+  }
+
+  // The optional extra, offered only while the value stays inside the bands.
+  const basicVeruntreuungPrice =
+    basicPrice === null
+      ? null
+      : lookupStepPrice(basicValue, basicVehicle?.veruntreuungSteps);
+
+  const basicResult = {
+    planId: 'cvb_basic',
+    name: basicCfg?.name || 'CVB-Basic',
+    available: basicPrice !== null,
+    statusText: basicPrice !== null ? null : 'Preis auf Anfrage',
+    price: basicPrice,
+    deductibleVK: basicDeductibleVK,
+    deductibleTK: basicDeductibleTK,
+    isRecommended: false,
+    isLiabilityOnly: false,
+    specialNote: basicNote,
+    benefits: asList(basicCfg?.benefits),
+    // Extra the visitor can tick; null means it is not offered at this value.
+    veruntreuungPrice:
+      basicVeruntreuungPrice === null ? null : roundCents(basicVeruntreuungPrice),
+    veruntreuungLabel: basicCfg?.veruntreuungLabel || 'Veruntreuungsversicherung (optional)',
+    footnote: basicCfg?.footnote || null,
+  };
+
+  const plans = [basicResult, plusResult, premResult, flexResult];
 
   // Dynamically mark the cheapest available priced plan as "Empfehlung".
   // Exception: Flex "Nur Haftpflicht" (vehicle older than maxKaskoAge) does NOT get the badge.
+  // CVB-Basic is an entry tariff for 1–4 vehicles with a smaller cover, so it
+  // is left out of the badge: it would otherwise win it almost every time.
   const recommendablePlans = plans.filter(
-    (p) => p.available && p.price !== null && !p.isLiabilityOnly
+    (p) =>
+      p.available &&
+      p.price !== null &&
+      !p.isLiabilityOnly &&
+      p.planId !== 'cvb_basic'
   );
   if (recommendablePlans.length > 0) {
     const cheapest = recommendablePlans.reduce((min, curr) =>

@@ -1,7 +1,7 @@
 export const defaultInsuranceConfig = {
   wohnwagenActive: true,
   priceHintText:
-    'Listenneupreis laut Hersteller, ohne Rabatte, inkl. fest eingebautem Sonderzubehör. Vorsteuerabzugsberechtigte Vermieter geben den Nettopreis an, Kleinunternehmer den Bruttopreis.',
+    'Listenneupreis laut Hersteller ohne MwSt, ohne Rabatte, inkl. fest eingebautem Sonderzubehör.',
   cvbPlus: {
     name: 'CVB-Plus',
     deductibleVK: 1500,
@@ -82,6 +82,59 @@ export const defaultInsuranceConfig = {
         'Optional: Rechtsschutz 53,35 €/Jahr',
       ],
     },
+  },
+  cvbBasic: {
+    name: 'CVB-Basic',
+    // Einstiegstarif für 1–4 Fahrzeuge. Vollkasko und Teilkasko sind immer
+    // zusammen versichert, Schutzbrief und Rechtsschutz gibt es hier nicht.
+    //
+    // roundToThousand: true rechnet mit dem auf volle 1.000 € aufgerundeten
+    // Wert, den der Rechner ohnehin anzeigt und den die anderen drei Tarife
+    // verwenden — für die 3 % ebenso wie für jede Staffel. false rechnet mit
+    // dem eingegebenen Betrag.
+    roundToThousand: true,
+    wohnmobil: {
+      // Preis = baseFixed + percentOfValue % des Neupreises ohne MwSt.
+      baseFixed: 600,
+      percentOfValue: 3,
+      maxV: 125000,
+      deductibleVK: 1000,
+      deductibleTK: 1000,
+      // Ab diesem Wert (einschließlich) gilt die höhere Selbstbeteiligung.
+      higherDeductibleFromV: 100000,
+      higherDeductibleVK: 2500,
+      higherDeductibleTK: 2500,
+      veruntreuungSteps: [
+        { maxV: 45000, price: 285.6 },
+        { maxV: 55000, price: 351.05 },
+        { maxV: 65000, price: 426.02 },
+        { maxV: 75000, price: 495.04 },
+        { maxV: 100000, price: 709.24 },
+      ],
+    },
+    wohnwagen: {
+      // Fester Jahresbeitrag, unabhängig vom Wert: Haftpflicht + Voll-/Teilkasko.
+      haftpflichtPrice: 89.25,
+      kaskoPrice: 749.7,
+      maxV: 125000,
+      // Nur bis zu diesem Fahrzeugalter versicherbar (Jahre seit Erstzulassung).
+      maxAgeYears: 3,
+      deductibleVK: 1000,
+      deductibleTK: 1000,
+      veruntreuungSteps: [
+        { maxV: 15000, price: 104.72 },
+        { maxV: 30000, price: 209.44 },
+      ],
+    },
+    veruntreuungLabel: 'Veruntreuungsversicherung (optional)',
+    benefits: [
+      'Für Vermieter mit 1 bis 4 Fahrzeugen.',
+      'Vollkasko und Teilkasko immer zusammen versichert.',
+      'Kein Schutzbrief und kein Rechtsschutz enthalten.',
+      'Veruntreuungsversicherung optional zubuchbar.',
+    ],
+    footnote:
+      'Prämien sind inkl. 19% Versicherungssteuer. Versicherungsgrundlage ist der Listenneupreis ohne MwSt.',
   },
   priceFootnote: 'Alle Preise sind Jahresbeiträge inkl. Versicherungssteuer.',
 };

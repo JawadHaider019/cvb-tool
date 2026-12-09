@@ -98,8 +98,13 @@ export async function sendInsuranceEmails(request, settings) {
     `Tarif: ${request.chosenPlan}`,
     `Berechneter Preis: ${priceDisplay}`,
     `Fahrzeugart: ${vehicleLabel}`,
-    `Kaufpreis: ${formatEuroIntDE(request.kaufpreis)}`,
+    `Neupreis ohne MwSt: ${formatEuroIntDE(request.kaufpreis)}`,
     `Gerundeter Fahrzeugwert (V): ${formatEuroIntDE(request.roundedValue)}`,
+    `Zusatzbaustein Veruntreuung: ${
+      request.veruntreuung
+        ? `ja (+${formatEuroDE(request.veruntreuungPrice)}, Tarif ${formatEuroDE(request.basePrice)})`
+        : 'nein'
+    }`,
     `Baujahr: ${request.baujahr} (Fahrzeugalter: ${request.vehicleAge} Jahre)`,
     `Fest eingebautes Sonderzubehör: ${request.sonderzubehoer || '-'}`,
     ``,
@@ -124,8 +129,11 @@ export async function sendInsuranceEmails(request, settings) {
     ``,
     `Tarif: ${request.chosenPlan}`,
     `Fahrzeugart: ${vehicleLabel}`,
-    `Kaufpreis: ${formatEuroIntDE(request.kaufpreis)}`,
+    `Neupreis ohne MwSt: ${formatEuroIntDE(request.kaufpreis)}`,
     `Baujahr: ${request.baujahr}`,
+    ...(request.veruntreuung
+      ? [`Zusatzbaustein: Veruntreuung (+${formatEuroDE(request.veruntreuungPrice)})`]
+      : []),
     `Fest eingebautes Sonderzubehör: ${request.sonderzubehoer || '-'}`,
     `Kalkulierter Jahresbeitrag: ${priceDisplay}`,
     ``,

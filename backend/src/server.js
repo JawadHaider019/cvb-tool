@@ -230,6 +230,7 @@ app.post('/api/requests', asyncHandler(async (req, res) => {
     sonderzubehoer,
     nachricht,
     privacyConsent,
+    veruntreuung,
     chosenPlanId,
     vehicleType,
     kaufpreis,
@@ -285,7 +286,7 @@ app.post('/api/requests', asyncHandler(async (req, res) => {
   if (!Number.isFinite(submittedPrice) || submittedPrice <= 0) {
     return res
       .status(400)
-      .json({ success: false, error: 'Bitte geben Sie einen gültigen Kaufpreis an.' });
+      .json({ success: false, error: 'Bitte geben Sie einen gültigen Neupreis ohne MwSt an.' });
   }
 
   const serverYear = new Date().getFullYear();
@@ -312,7 +313,18 @@ app.post('/api/requests', asyncHandler(async (req, res) => {
   );
 
   const matchedPlan = calculation.plans.find((p) => p.planId === chosenPlanId) || null;
-  const authoritativePrice = matchedPlan?.price ?? null;
+  // The optional extra is priced here as well, and only where the chosen
+  // tariff actually offers it at this value.
+  const wantsVeruntreuung = veruntreuung === true || veruntreuung === 'true';
+  const veruntreuungPrice =
+    wantsVeruntreuung && matchedPlan?.available && matchedPlan?.veruntreuungPrice
+      ? matchedPlan.veruntreuungPrice
+      : null;
+  const basePrice = matchedPlan?.price ?? null;
+  const authoritativePrice =
+    basePrice === null
+      ? null
+      : Math.round((basePrice + (veruntreuungPrice || 0)) * 100) / 100;
   const authoritativeStatus = matchedPlan
     ? matchedPlan.statusText
     : 'Individuelles Angebot';
@@ -354,6 +366,9 @@ app.post('/api/requests', asyncHandler(async (req, res) => {
     baujahr: submittedBaujahr,
     vehicleAge: calculation.vehicleAge,
     calculatedPrice: authoritativePrice,
+    basePrice,
+    veruntreuung: veruntreuungPrice !== null,
+    veruntreuungPrice,
     priceStatusText: authoritativePrice === null ? authoritativeStatus : null,
     emailSent: false,
     ...(priceMismatch ? { clientReportedPrice: clientPrice } : {}),
@@ -605,12 +620,15 @@ app.get('/api/admin/requests/export', requireAdmin, asyncHandler(async (_req, re
     'Status',
     'Tarif',
     'Preis (EUR)',
+    'Veruntreuung',
+    'Veruntreuung (EUR)',
+    'Tarifpreis ohne Zusatz (EUR)',
     'Name',
     'Firma',
     'E-Mail',
     'Telefon',
     'Fahrzeugart',
-    'Kaufpreis',
+    'Neupreis ohne MwSt',
     'Gerundeter Wert',
     'Baujahr',
     'Fahrzeugalter',
@@ -628,6 +646,9 @@ app.get('/api/admin/requests/export', requireAdmin, asyncHandler(async (_req, re
       r.status,
       r.chosenPlan,
       r.calculatedPrice !== null ? r.calculatedPrice : r.priceStatusText || '',
+      r.veruntreuung ? 'ja' : 'nein',
+      r.veruntreuungPrice ?? '',
+      r.basePrice ?? '',
       r.name,
       r.firma || '',
       r.email,

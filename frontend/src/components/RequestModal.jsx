@@ -77,6 +77,9 @@ export const RequestModal = ({
           nachricht,
           privacyConsent,
           ...data,
+          // The server recalculates both from the stored tariff table; these
+          // travel with the request so the e-mails can show what was ticked.
+          veruntreuung: Boolean(data.veruntreuung),
         }),
       });
       const json = await res.json();
@@ -162,7 +165,7 @@ export const RequestModal = ({
               </div>
               <div>
                 <span className="block text-[11px] text-[#585828]">
-                  Kaufpreis
+                  Neupreis ohne MwSt
                 </span>
                 <strong className="text-[#384808]">
                   {formatEuroIntDE(data.kaufpreis)}
@@ -174,6 +177,16 @@ export const RequestModal = ({
                 </span>
                 <strong className="text-[#384808]">{data.baujahr}</strong>
               </div>
+              {data.veruntreuung && (
+                <div>
+                  <span className="block text-[11px] text-[#585828]">
+                    Zusatzbaustein
+                  </span>
+                  <strong className="text-[#384808]">
+                    Veruntreuung (+{formatEuroDE(data.veruntreuungPrice)})
+                  </strong>
+                </div>
+              )}
               <div>
                 <span className="block text-[11px] text-[#585828]">
                   Jahresbeitrag

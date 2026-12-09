@@ -14,6 +14,7 @@ import {
   calculateInsurancePlans,
   formatEuroDE,
   formatEuroIntDE,
+  roundCents,
 } from '@/lib/calculator.js';
 import { RequestModal } from './RequestModal.jsx';
 import { SectionHeader } from './SectionHeader.jsx';
@@ -29,6 +30,8 @@ export const CalculatorSection = ({
     String(currentYear - 2)
   );
 
+  // CVB-Basic is the only tariff with an optional extra the visitor can tick.
+  const [veruntreuungSelected, setVeruntreuungSelected] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [modalData, setModalData] = useState(null);
 
@@ -82,8 +85,18 @@ export const CalculatorSection = ({
     setPriceInput(digitsOnly);
   };
 
+  // The extra counts only on the tariff that offers it and only while the
+  // current value is still inside its bands.
+  const extraFor = (plan) =>
+    plan && plan.available && veruntreuungSelected && plan.veruntreuungPrice
+      ? plan.veruntreuungPrice
+      : 0;
+  const totalFor = (plan) =>
+    plan && plan.price !== null ? roundCents(plan.price + extraFor(plan)) : null;
+
   const openRequestForPlan = (plan) => {
     if (!calculation) return;
+    const extra = extraFor(plan);
     setModalData({
       chosenPlan: plan ? plan.name : 'Individuelles Angebot',
       chosenPlanId: plan ? plan.planId : 'allgemein',
@@ -92,7 +105,10 @@ export const CalculatorSection = ({
       roundedValue: calculation.roundedValue,
       baujahr: parsedBaujahr ?? currentYear,
       vehicleAge: calculation.vehicleAge,
-      calculatedPrice: plan ? plan.price : null,
+      calculatedPrice: plan ? totalFor(plan) : null,
+      basePrice: plan ? plan.price : null,
+      veruntreuung: extra > 0,
+      veruntreuungPrice: extra > 0 ? extra : null,
       priceStatusText: plan ? plan.statusText : 'Individuelles Angebot',
     });
     setModalOpen(true);
@@ -153,13 +169,13 @@ export const CalculatorSection = ({
               </div>
             </div>
 
-            {/* 2. Kaufpreis (Plain input field - NO slider, NO net/gross conversion) */}
+            {/* 2. Neupreis ohne MwSt (plain input field - no slider, no net/gross conversion) */}
             <div className="space-y-2">
               <label
                 htmlFor="kaufpreis-input"
                 className="block font-spartan font-extrabold text-sm uppercase tracking-wider text-[#384808]"
               >
-                2. Kaufpreis (€)
+                2. Neupreis ohne MwSt (€)
               </label>
               <div className="relative">
                 <input
@@ -189,7 +205,7 @@ export const CalculatorSection = ({
               )}
               <p className="text-[11px] text-[#585828] leading-snug">
                 {config.priceHintText ||
-                  'Listenneupreis laut Hersteller, ohne Rabatte, inkl. fest eingebautem Sonderzubehör. Vorsteuerabzugsberechtigte Vermieter geben den Nettopreis an, Kleinunternehmer den Bruttopreis.'}
+                  'Listenneupreis laut Hersteller ohne MwSt, ohne Rabatte, inkl. fest eingebautem Sonderzubehör.'}
               </p>
             </div>
 
@@ -259,10 +275,10 @@ export const CalculatorSection = ({
           </div>
         )}
 
-        {/* 3 Plan Result Cards */}
+        {/* 4 Plan Result Cards */}
         {calculation && (
           <div className="space-y-4">
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6 items-stretch">
               {calculation.plans.map((plan) => {
                 const isUnavailable = !plan.available;
                 return (
@@ -307,11 +323,17 @@ export const CalculatorSection = ({
                         {plan.available && plan.price !== null ? (
                           <div>
                             <div className="font-spartan text-4xl font-black text-[#384808]">
-                              {formatEuroDE(plan.price)}
+                              {formatEuroDE(totalFor(plan))}
                             </div>
                             <p className="text-xs text-[#585828] mt-1">
                               pro Jahr inkl. Versicherungssteuer
                             </p>
+                            {extraFor(plan) > 0 && (
+                              <p className="text-[11px] text-[#585828] mt-1.5">
+                                {formatEuroDE(plan.price)} Tarif +{' '}
+                                {formatEuroDE(plan.veruntreuungPrice)} Veruntreuung
+                              </p>
+                            )}
                           </div>
                         ) : (
                           <div>
@@ -330,10 +352,33 @@ export const CalculatorSection = ({
                           <div className="mt-3 flex items-start gap-2 rounded-xl bg-[#F4F2E6] border border-[#A09048]/40 p-2.5 text-xs font-semibold text-[#384808]">
                             <Info size={15} className="text-[#A09048] shrink-0 mt-0.5" />
                             <span>
-                              {plan.specialNote} (Fahrzeugalter &gt;{' '}
-                              {config.cvbFlex.maxKaskoAge} Jahre — keine Kasko)
+                              {plan.specialNote}
+                              {plan.planId === 'cvb_flex' && (
+                                <>
+                                  {' '}(Fahrzeugalter &gt; {config.cvbFlex.maxKaskoAge} Jahre —
+                                  keine Kasko)
+                                </>
+                              )}
                             </span>
                           </div>
+                        )}
+
+                        {/* The optional extra, on the tariff that offers it. */}
+                        {plan.available && plan.veruntreuungPrice !== null && (
+                          <label className="mt-3 flex items-start gap-2.5 rounded-xl bg-[#F9F8F3] border border-[#A09048]/30 p-2.5 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={veruntreuungSelected}
+                              onChange={(e) => setVeruntreuungSelected(e.target.checked)}
+                              className="mt-0.5 h-4 w-4 shrink-0 accent-[#384808] cursor-pointer"
+                            />
+                            <span className="text-xs font-semibold text-[#384808] leading-snug">
+                              {plan.veruntreuungLabel}
+                              <span className="block font-normal text-[#585828]">
+                                + {formatEuroDE(plan.veruntreuungPrice)} pro Jahr
+                              </span>
+                            </span>
+                          </label>
                         )}
                       </div>
 
@@ -387,9 +432,10 @@ export const CalculatorSection = ({
               })}
             </div>
 
-            <p className="text-center text-xs sm:text-sm text-[#585828] font-medium pt-2">
-              {config.priceFootnote}
-            </p>
+            <div className="text-center text-xs sm:text-sm text-[#585828] font-medium pt-2 space-y-1">
+              <p>{config.priceFootnote}</p>
+              {config.cvbBasic?.footnote && <p>{config.cvbBasic.footnote}</p>}
+            </div>
           </div>
         )}
       </div>

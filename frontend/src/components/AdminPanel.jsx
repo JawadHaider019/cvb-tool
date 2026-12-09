@@ -345,6 +345,23 @@ export const AdminPanel = ({ initialAuthenticated }) => {
     }
   };
 
+  // --- CVB-Basic price editor helpers ---
+  const basicCfg = insuranceConfig?.cvbBasic;
+  const setBasic = (patch) =>
+    setInsuranceConfig({
+      ...insuranceConfig,
+      cvbBasic: { ...insuranceConfig.cvbBasic, ...patch },
+    });
+  const setBasicVehicle = (vehicle, patch) =>
+    setBasic({
+      [vehicle]: { ...insuranceConfig.cvbBasic[vehicle], ...patch },
+    });
+  const setBasicStep = (vehicle, index, patch) => {
+    const steps = [...(insuranceConfig.cvbBasic[vehicle].veruntreuungSteps || [])];
+    steps[index] = { ...steps[index], ...patch };
+    setBasicVehicle(vehicle, { veruntreuungSteps: steps });
+  };
+
   // --- Settings Actions ---
   const saveSettings = async () => {
     if (!settings) return;
@@ -915,7 +932,7 @@ export const AdminPanel = ({ initialAuthenticated }) => {
                             </div>
                             <div>
                               <span className="block text-[10px] text-[#585828]">
-                                Kaufpreis (V)
+                                Neupreis ohne MwSt (V)
                               </span>
                               <strong className="text-[#384808]">
                                 {formatEuroIntDE(req.kaufpreis)} (
@@ -938,6 +955,16 @@ export const AdminPanel = ({ initialAuthenticated }) => {
                                 {req.calculatedPrice !== null
                                   ? formatEuroDE(req.calculatedPrice)
                                   : req.priceStatusText || 'Auf Anfrage'}
+                              </strong>
+                            </div>
+                            <div>
+                              <span className="block text-[10px] text-[#585828]">
+                                Zusatzbaustein
+                              </span>
+                              <strong className="text-[#384808]">
+                                {req.veruntreuung
+                                  ? `Veruntreuung +${formatEuroDE(req.veruntreuungPrice)}`
+                                  : '-'}
                               </strong>
                             </div>
                           </div>
@@ -1479,6 +1506,128 @@ export const AdminPanel = ({ initialAuthenticated }) => {
                       </label>
                     </div>
                   </div>
+
+                  {/* CVB-Basic */}
+                  {basicCfg && (
+                    <div className="rounded-2xl border border-[#A09048]/30 bg-[#F4F2E6]/40 p-5 space-y-4">
+                      <h3 className="font-spartan font-black text-lg text-[#384808]">
+                        CVB-Basic (1–4 Fahrzeuge)
+                      </h3>
+
+                      <label className="flex items-start gap-2 text-xs text-[#384808]">
+                        <input
+                          type="checkbox"
+                          checked={basicCfg.roundToThousand !== false}
+                          onChange={(e) => setBasic({ roundToThousand: e.target.checked })}
+                          className="mt-0.5 h-4 w-4 accent-[#384808]"
+                        />
+                        <span>
+                          <strong>Auf volle 1.000 € aufgerundet rechnen</strong> — wie die
+                          anderen Tarife. Ohne Haken werden die 3 % und die Staffeln vom
+                          eingegebenen Betrag gerechnet.
+                        </span>
+                      </label>
+
+                      <p className="font-bold text-xs uppercase tracking-wider text-[#889028]">
+                        Wohnmobil
+                      </p>
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                        {[
+                          ['Grundbetrag (€)', 'baseFixed'],
+                          ['Prozent vom Wert (%)', 'percentOfValue'],
+                          ['Max. Wert (€)', 'maxV'],
+                          ['SB Vollkasko (€)', 'deductibleVK'],
+                          ['SB Teilkasko (€)', 'deductibleTK'],
+                          ['Höhere SB ab Wert (€)', 'higherDeductibleFromV'],
+                          ['Höhere SB VK (€)', 'higherDeductibleVK'],
+                          ['Höhere SB TK (€)', 'higherDeductibleTK'],
+                        ].map(([label, key]) => (
+                          <label key={key} className="space-y-1">
+                            <span className="font-bold text-[#384808]">{label}</span>
+                            <input
+                              type="number"
+                              step="0.01"
+                              value={basicCfg.wohnmobil?.[key] ?? 0}
+                              onChange={(e) =>
+                                setBasicVehicle('wohnmobil', { [key]: Number(e.target.value) })
+                              }
+                              className="w-full rounded-xl border bg-white px-3 py-2"
+                            />
+                          </label>
+                        ))}
+                      </div>
+
+                      <p className="font-bold text-xs uppercase tracking-wider text-[#889028]">
+                        Wohnwagen (Festpreis)
+                      </p>
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                        {[
+                          ['Haftpflicht (€)', 'haftpflichtPrice'],
+                          ['Voll-/Teilkasko (€)', 'kaskoPrice'],
+                          ['Max. Alter (Jahre)', 'maxAgeYears'],
+                          ['Max. Wert (€)', 'maxV'],
+                          ['SB Vollkasko (€)', 'deductibleVK'],
+                          ['SB Teilkasko (€)', 'deductibleTK'],
+                        ].map(([label, key]) => (
+                          <label key={key} className="space-y-1">
+                            <span className="font-bold text-[#384808]">{label}</span>
+                            <input
+                              type="number"
+                              step="0.01"
+                              value={basicCfg.wohnwagen?.[key] ?? 0}
+                              onChange={(e) =>
+                                setBasicVehicle('wohnwagen', { [key]: Number(e.target.value) })
+                              }
+                              className="w-full rounded-xl border bg-white px-3 py-2"
+                            />
+                          </label>
+                        ))}
+                      </div>
+                      <p className="text-[11px] text-[#585828]">
+                        Jahresbeitrag Wohnwagen:{' '}
+                        <strong className="text-[#384808]">
+                          {formatEuroDE(
+                            (Number(basicCfg.wohnwagen?.haftpflichtPrice) || 0) +
+                              (Number(basicCfg.wohnwagen?.kaskoPrice) || 0)
+                          )}
+                        </strong>
+                      </p>
+
+                      <p className="font-bold text-xs uppercase tracking-wider text-[#889028]">
+                        Veruntreuung (optionaler Zusatzbaustein)
+                      </p>
+                      {['wohnmobil', 'wohnwagen'].map((vehicle) => (
+                        <div key={vehicle} className="space-y-2">
+                          <span className="text-xs font-bold text-[#384808]">
+                            {vehicle === 'wohnmobil' ? 'Wohnmobil' : 'Wohnwagen'}
+                          </span>
+                          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs">
+                            {(basicCfg[vehicle]?.veruntreuungSteps || []).map((step, idx) => (
+                              <label key={idx} className="space-y-1">
+                                <span className="font-bold text-[#384808]">
+                                  bis {formatEuroIntDE(step.maxV)}
+                                </span>
+                                <input
+                                  type="number"
+                                  step="0.01"
+                                  value={step.price}
+                                  onChange={(e) =>
+                                    setBasicStep(vehicle, idx, {
+                                      price: Number(e.target.value),
+                                    })
+                                  }
+                                  className="w-full rounded-xl border bg-white px-3 py-2"
+                                />
+                              </label>
+                            ))}
+                          </div>
+                        </div>
+                      ))}
+                      <p className="text-[11px] text-[#585828]">
+                        Oberhalb der letzten Staffel wird der Zusatzbaustein nicht angeboten.
+                      </p>
+                    </div>
+                  )}
 
                   {/* CVB-Plus */}
                   <div className="rounded-2xl border border-[#A09048]/30 bg-[#F4F2E6]/40 p-5 space-y-4">
