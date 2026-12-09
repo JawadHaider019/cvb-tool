@@ -53,13 +53,19 @@ export const ComparisonTableSection = ({ onSelectPlan, section, config }) => {
     const basicFormula = basicOk
       ? `${formatEuroIntDE(b.baseFixed)} + ${b.percentOfValue} % vom Neupreis`
       : 'auf Anfrage';
+    // One number, shown per month in the head and per year in the price row,
+    // so editing the entry price in the admin panel keeps the two in step.
     const basicFrom = Number(cfg.cvbBasic?.tableMonthlyFrom);
-    const basicMonth = Number.isFinite(basicFrom)
+    const basicEntry = Number.isFinite(basicFrom);
+    const basicMonth = basicEntry
       ? `ab ${basicFrom.toLocaleString('de-DE')},- €`
+      : basicFormula;
+    const basicYear = basicEntry
+      ? `ab ${(basicFrom * 12).toLocaleString('de-DE')},- €`
       : basicFormula;
 
     return {
-      basic: { year: basicFormula, month: basicMonth },
+      basic: { year: basicYear, month: basicMonth },
       plus: { year: label(plusYear, plusIsFrom), month: monthly(plusYear, plusIsFrom) },
       premium: { year: label(premYear, false), month: monthly(premYear, false) },
       flex: { year: label(flexYear, true), month: monthly(flexYear, true) },
